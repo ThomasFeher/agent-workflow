@@ -2,7 +2,7 @@
 // Durable-subagents workflow: run scout questions with configurable concurrency.
 // Default: standard behavior (no artificial concurrency limit).
 // Caller may pass args.maxParallel (positive integer) to limit concurrency,
-// e.g. from PI_PLAN_SCOUT_MAX_PARALLEL on machines that want sequential scouting.
+// e.g. from PI_MAX_PARALLEL_SUBAGENTS on machines that want sequential scouting.
 
 const questions = Array.isArray(args.questions) ? args.questions : [];
 const maxParallelRaw = args.maxParallel;

@@ -33,9 +33,9 @@ Plan format: detailed-v1
 VCS: git | branch: <current branch, never changed by you> | base: <HEAD sha at run start> | plan commit: <sha>
 
 ## Item state
-| id | status (TODO | DOING | REVIEW | DONE | BLOCKED(user-decision)) | cycles | commit (sha) |
-|----|-------------------------------|--------|--------------|
-| T1 | TODO                          | 0      |              |
+| id | status (TODO | DOING | REVIEW | DONE | BLOCKED(user-decision)) | cycles | commit (sha) | dsa (optional) |
+|----|-------------------------------|--------|--------------|----------------|
+| T1 | TODO                          | 0      |              |                |
 
 ## Findings log (implementation)
 - [developer|reviewer|scout] fact — source (file:line / command output)
@@ -46,18 +46,26 @@ VCS: git | branch: <current branch, never changed by you> | base: <HEAD sha at r
 ## Plan amendments
 ```
 
+The `dsa` column is optional/backward-compatible: leave it empty on Pi without durable-subagents, on OpenCode, or in old plans that omit it. When using durable-subagents, record latest run refs such as `dev:<wid/key>; rev:<wid/key>` so interrupted runs can be reconciled.
+
 BEFORE the first task — VCS pre-flight, once, in this order:
 1. Not a git repo (`git rev-parse` fails): write `VCS: none` in the header, tell the user, skip EVERY commit rule below, and run the tasks uncommitted.
 2. Current branch only: never create/switch/delete a branch, never `git worktree`, `git stash`, `git revert`, `git checkout`, never `--amend`, never force-push - on your own initiative. Record `branch:` and `base:` (HEAD sha) in the header.
 3. The plan directory IS part of the shipped history, so it must be committed: if it is not already committed, committing it is the FIRST task of the run, before any implementation (`git add -- .agents/plans/<dir>/` then commit). "Already committed" = `git ls-files -- .agents/plans/<dir>/` lists `01_plan.md` AND `git status --short -- .agents/plans/<dir>/01_plan.md` is empty. If only `02_impl.md` is new or changed (resumed run), still commit the plan dir there - it carries state. Record the sha as `plan commit:` in the header. If the project's own ignore rules hide the plan path (`git check-ignore` hits it), ASK THE USER (NEEDS_USER, log it): un-ignore, force-add, or skip plan commits - never decide for them.
 4. If the tree is dirty OUTSIDE the plan dir before task 1: ASK THE USER first (NEEDS_USER, log it) - commit, stash, or leave it. Never sweep foreign pre-existing changes into a task commit on your own judgement.
 
+Dispatch mechanism (capability-based):
+- **Pi + durable-subagents installed** (`subagents` tool available): dispatch **developer** and **reviewer** as separate durable `subagents` runs (do not chain dev output into reviewer through a hidden workflow; the orchestrator must see both handoffs). Keep reviewer fresh-context every cycle. On REQUEST_CHANGES, send `kind: "follow-up"` to the **same developer run/session** with the reviewer findings and required fixes; do not spawn a fresh developer unless that developer run is irrecoverably failed/stopped. Record latest run refs in the `dsa` column (`dev:<wid/key>; rev:<wid/key>`). Pass `maxParallel` from `PI_MAX_PARALLEL_SUBAGENTS` when set to a positive integer; otherwise omit it for standard behavior. Protocol still enforces one writer at a time and sequential dev->review per cycle.
+- **Pi without durable-subagents / OpenCode**: use normal separate developer/reviewer subagent dispatch per cycle with standard behavior.
+
 Per task, in order (skip DONE, handle BLOCKED per its note; the latest replacement amendment overrides the original task section):
 1. Dispatch **developer** subagent with the `## Context (applies to every task)` section verbatim, the full task section verbatim (current, or its latest replacement amendment), and the plan path. Do not send the whole plan; do not require the developer to read the plan file. If the task section references decision IDs, include those decision-log entries from BOTH logs. The brief tells it which choices are already made — it must not re-decide them.
 2. Dispatch **reviewer** subagent (fresh context) with the same brief + the developer's handoff (Done / Success check / Notes).
-3. On REQUEST_CHANGES: feed the findings table back to the developer for the next cycle. **Max 5 implement/review cycles per task.** Update the cycles count each round.
+3. On REQUEST_CHANGES: feed the findings table back to the developer for the next cycle. With durable-subagents, prefer same-session developer follow-up; otherwise dispatch a fresh developer cycle with the findings. **Max 5 implement/review cycles per task.** Update the cycles count each round.
 4. After the 5th cycle still failing: STOP and ASK THE USER how to proceed - another cycle, revise this task brief, skip it, or abort the run. Mark it BLOCKED with your question while waiting.
 5. On APPROVE (reviewer saw the success check pass): COMMIT the task (Commit rules below - the commit includes every review-driven fix, so it happens only here, after review), then mark it DONE with its sha in the Item state table, then trigger the next task.
+
+Resume/interruption (durable-subagents): if a session is interrupted/aborted, `pi --continue` restores conversation but does not resume durable runs by itself. Before starting new work, read `02_impl.md`, inspect durable-subagents state (`subagents` status/describe or `pi-durable-subagents status/resume` workflow), and reconcile by `dsa` refs and item state: DONE+commit => skip; developer sealed but reviewer missing => dispatch reviewer; reviewer REQUEST_CHANGES before interruption => send developer follow-up; asking/blocked => surface to user. Use `drain`/`stop-all` to pause and `resume [wid]` to continue; never use final `stop` for a resumable pause. Never rerun DONE items or duplicate commits.
 
 Missing facts and amendments:
 - If the developer reports a fact that is missing from, or contradicts, the code, do NOT let it guess or silently adapt. Append a replacement block to `## Plan amendments` (or ask the user if the choice is genuine NEEDS_USER), then re-dispatch from the amended section.
