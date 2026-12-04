@@ -28,8 +28,9 @@ All-text, no binaries, **stock harnesses only** (Pi uses its unmodified example 
 ### Durable-subagents (optional, Pi)
 
 When `pi-durable-subagents` is installed, the skills prefer durable dispatch/resume:
-- **Plan**: `workflows/plan-scouts.js` can run scouts via durable `runs.run`; set `PI_MAX_PARALLEL_SUBAGENTS=<n>` on a machine to pass `maxParallel` for limited/sequential scouting.
+- **Plan**: `workflows/plan-scouts.js` can run scouts via durable `runs.run`.
 - **Implement**: orchestrator dispatches developer and reviewer as separate durable runs, keeps reviewer fresh-context, and on REQUEST_CHANGES sends `kind:"follow-up"` to the same developer run/session. The `dsa` column in `02_impl.md` tracks latest run refs for reconciliation.
+- **Concurrency (DSA v1.8.0+)**: set `maxRunning` (host-wide concurrent agent calls; command calls excluded) and/or `maxWipPerOrigin` in durable-subagents `config.json` (e.g. `~/.pi/durable-subagents/config.json`) to limit parallelism. Set `maxRunning: 1` to run agent subagents one at a time on that machine. Let dsa schedule/queue; avoid skill-level env workarounds like `PI_MAX_PARALLEL_SUBAGENTS`.
 - **Pause/resume**: use `drain`/`stop-all` to pause, then `pi-durable-subagents resume [wid]` (or `/subagents` resume) to continue. Do **not** use final `stop` for a resumable pause. `pi --continue` restores the Pi conversation but does not resume durable runs by itself.
 - **Fallback**: if durable-subagents is not installed, or on OpenCode, workflows/skills use normal subagent dispatch behavior.
 
@@ -47,7 +48,7 @@ No fixed task count: the right number is whatever makes each task implementable 
 - Pi: `~/.pi/agent/agents -> <repo>/agents`; **stock** subagent extension symlinked from pi's installed examples (`$(npm root)/pi/packages/coding-agent/examples/extensions/subagent/`); prompt templates from `<repo>/pi-prompts/`.
 - OpenCode: `~/.config/opencode/agents/` = real dir with symlinked agent files; commands symlinked from `<repo>/opencode-commands/`; skills read natively from `~/.agents/skills`.
 - Skills: each `<repo>/skills/<name>/` is symlinked into `~/.agents/skills/<name>` (per-directory links, so an existing `~/.agents` holding other skills is fine). Both harnesses follow symlinked skill directories.
-- Workflows: optional durable-subagents workflow scripts live in `<repo>/workflows/`. `workflows/plan-scouts.js` runs plan scouts via `runs.run` and accepts `args.maxParallel`; callers may pass it from `PI_MAX_PARALLEL_SUBAGENTS` on machines that want limited/sequential scouting. This is a durable-subagents-only optimization; Pi without durable-subagents and OpenCode use their normal dispatch.
+- Workflows: optional durable-subagents workflow scripts live in `<repo>/workflows/`. `workflows/plan-scouts.js` runs plan scouts via `runs.run`; it can optionally accept `args.maxParallel`, but prefer durable-subagents config (`maxRunning` / `maxWipPerOrigin`) for host-wide concurrency control. This is a durable-subagents-only optimization; Pi without durable-subagents and OpenCode use their normal dispatch.
 - Both skills set `disable-model-invocation: true`, so they are NOT advertised in the system prompt and the model will never auto-load them: the entry points are the `/plan` and `/implement` prompt templates (Pi) / commands (OpenCode); `/skill:plan <task>` also works directly in Pi.
 
 ## Frontmatter compatibility

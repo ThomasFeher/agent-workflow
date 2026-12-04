@@ -1,8 +1,8 @@
 // workflows/plan-scouts.js
 // Durable-subagents workflow: run scout questions with configurable concurrency.
 // Default: standard behavior (no artificial concurrency limit).
-// Caller may pass args.maxParallel (positive integer) to limit concurrency,
-// e.g. from PI_MAX_PARALLEL_SUBAGENTS on machines that want sequential scouting.
+// Caller may pass args.maxParallel (positive integer) to limit concurrency for this workflow.
+// For host-wide durable-subagents concurrency, prefer DSA config `maxRunning` (or `maxWipPerOrigin`).
 
 const questions = Array.isArray(args.questions) ? args.questions : [];
 const maxParallelRaw = args.maxParallel;
