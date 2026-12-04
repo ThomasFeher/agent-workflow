@@ -9,8 +9,18 @@ ROOT=$(cd "$(dirname "$0")" && pwd)
 # OpenCode: real directory with symlinked files (it does not follow symlinked directories)
 mkdir -p ~/.config/opencode/agents
 for f in "$ROOT/agents"/*.md; do ln -sf "$f" ~/.config/opencode/agents/; done
-# Pi: follows directory symlinks
-ln -sfn "$ROOT/agents" ~/.pi/agent/agents
+# Pi: real directory with selected subagent symlinks (do not expose OpenCode primaries).
+# planner.md/orchestrator.md are OpenCode primary agents; Pi uses prompts+skills and
+# only needs scout/developer/reviewer as subagents.
+PI_AGENTS_DIR=~/.pi/agent/agents
+if [ -L "$PI_AGENTS_DIR" ]; then
+  rm -f "$PI_AGENTS_DIR"
+fi
+mkdir -p "$PI_AGENTS_DIR"
+for name in scout developer reviewer; do
+  ln -sf "$ROOT/agents/$name.md" "$PI_AGENTS_DIR/$name.md"
+done
+rm -f "$PI_AGENTS_DIR/planner.md" "$PI_AGENTS_DIR/orchestrator.md"
 
 # --- skills ---
 # Both Pi and OpenCode scan ~/.agents/skills natively (they follow symlinked
