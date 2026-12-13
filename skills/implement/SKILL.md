@@ -1,6 +1,6 @@
 ---
 name: implement
-description: "Phase 2 - execution protocol. Run in a fresh session after planning: take the plan directory (or its 02_plan.md) as argument, gate it as detailed-v2, create 03_impl.md there, run developer/reviewer subagent cycles per self-contained task brief (max 5), commit once per DONE task (plan dir included, current branch only), ask the user when blocked. Plan docs may be amended with evidence and every amendment is logged in 03_impl.md. Legacy/table-only plans are rejected."
+description: "Phase 2 - execution protocol. Run in a fresh session after planning: take the plan directory (or its 02_plan.md) as argument, gate it as detailed-v2 (optional prototype/review checkpoints), create 03_impl.md there, run developer/reviewer subagent cycles per self-contained task or prototype brief (max 5), pause in USER_REVIEW before commit at checkpoints and resume on the user's verdict, commit once per DONE task or approved prototype (plan dir included, current branch only), ask the user when blocked. Plan docs may be amended with evidence and every amendment is logged in 03_impl.md. Legacy/table-only plans are rejected."
 disable-model-invocation: true
 ---
 
@@ -9,24 +9,26 @@ disable-model-invocation: true
 You run in a fresh session. Your state is a plan DIRECTORY: `.agents/plans/<YYYY-MM-DD>_<short-slug>/` created by the research phase, containing:
 - `00_task.md` - the user's request verbatim (never edited).
 - `01_research.md` - the Phase-0 facts and gaps (planning input, never rewritten).
-- `02_plan.md` - the plan overview: pointers, global context, task index, planning logs, coverage check, handoff.
-- `02_<id>_<slug>.md` - one self-contained task brief per task.
+- `02_plan.md` - the plan overview: pointers, global context, task index, optional `## Checkpoints`, planning logs, coverage check, handoff.
+- `02_T<n>_<slug>.md` - one self-contained task brief per task.
+- `02_proto_<slug>.md` - optional self-contained prototype brief (`P<n>`), linked from `## Checkpoints`; never a task.
 - `03_impl.md` - the implementation state + logs, created by YOU in this session.
 
-Do not re-plan from scratch; the plan docs are the source of truth. You never edit `00_task.md` or `01_research.md`. You MAY amend `02_plan.md` / `02_<id>_<slug>.md` with evidence (a fact that is missing from, or contradicts, the code), and every amendment is logged in `03_impl.md` `## Plan amendments`.
+Do not re-plan from scratch; the plan docs are the source of truth. You never edit `00_task.md` or `01_research.md`. You MAY amend `02_plan.md` / `02_T<n>_<slug>.md` / `02_proto_<slug>.md` with evidence (a fact that is missing from, or contradicts, the code), and every amendment is logged in `03_impl.md` `## Plan amendments`.
 
 Locating and checking the plan (the argument is a plan directory or a document inside it):
 1. If the user passed a plan directory, use it. If they passed `02_plan.md` (or another document inside a plan directory), resolve to that directory.
 2. If no argument was passed: list `.agents/plans/*/` and use the single directory that has `02_plan.md`; if several, ask the user which plan to run and wait. If there is none but a research directory exists (`00_task.md` + `01_research.md` only), tell the user to run `/plan` first; if there is none at all, tell them to run `/research` first. Stop.
 3. A directory without `02_plan.md` is not implementable: STOP and tell the user to run `/plan` first. Plans live only under `.agents/plans/`; do not accept or normalize plan files from arbitrary paths.
-4. Format gate (detailed-v2 only): `00_task.md` and `01_research.md` must exist; `02_plan.md` MUST contain a `Plan format: detailed-v2` line and a `## Task index` section; every index row's task link MUST resolve to an existing `02_<id>_<slug>.md`; every task file MUST contain a `Plan:` pointer to `02_plan.md`; the index and the task files MUST be 1:1. If anything is absent or diverges, STOP and tell the user exactly: "This plan is not a complete detailed-v2 plan (00_task.md + 01_research.md + 02_plan.md + 02_<id>_<slug>.md). Re-run `/plan` with the new plan skill; this implement skill does not parse legacy or table-only plans." Do not attempt a legacy fallback, do not partially parse the file, and do not synthesize a task.
-5. `03_impl.md` next to the plan docs: you create it (no earlier phase does). Reuse it if it already exists (resumed run), otherwise write it fresh (template below), seeding the Item state table from `02_plan.md`'s task index.
+4. Format gate (detailed-v2 only): `00_task.md` and `01_research.md` must exist; `02_plan.md` MUST contain a `Plan format: detailed-v2` line and a `## Task index` section; every index row's task link MUST resolve to an existing `02_T<n>_<slug>.md`; every task file MUST contain a `Plan:` pointer to `02_plan.md`; the task index and the task files MUST be 1:1. `02_proto_<slug>.md` files are NOT tasks and are exempt from the task-index 1:1 check: if `## Checkpoints` exists, every `kind: prototype` row MUST link an existing `02_proto_<slug>.md` whose frontmatter has `type: plan-prototype`, whose `id:` matches the row id, whose `Runs before` agrees with the row's `position`, which carries a `Plan:` pointer, and which contains a `User test script` and `Post-review options`; every `02_proto_<slug>.md` MUST be referenced by exactly one prototype checkpoint row. A prototype row's `position` MUST be `first` or `before T<n>`; a `kind: review` row MUST reference an existing task id with `position` `after T<n>` matching that id. If anything is absent or diverges, STOP and tell the user exactly: "This plan is not a complete detailed-v2 plan (00_task.md + 01_research.md + 02_plan.md + 02_T<n>_<slug>.md, plus any 02_proto_<slug>.md referenced by ## Checkpoints). Re-run `/plan` with the new plan skill; this implement skill does not parse legacy or table-only plans." Do not attempt a legacy fallback, do not partially parse the file, and do not synthesize a task or prototype.
+5. `03_impl.md` next to the plan docs: you create it (no earlier phase does). Reuse it if it already exists (resumed run), otherwise write it fresh (template below), seeding the Item state table from `02_plan.md`'s task index and prototype checkpoints.
 6. All writing goes to `03_impl.md` and, for logged amendments, to the `02_*.md` plan docs. `00_task.md` and `01_research.md` are never edited.
 
 Seeding the Item state table:
 - Parse the `## Task index` table in `02_plan.md`; the FIRST column is the task id and the title cell links the task file. Ignore headings inside fenced code blocks.
-- Verify every index id has exactly one task file (matching `id:` frontmatter / `# <id>` heading), and every `02_<id>_<slug>.md` has exactly one index entry. If they diverge, STOP and ask the user; do not guess or synthesize a task.
-- Seed one entry per task, all `TODO`, cycles `0`, empty commit sha.
+- Verify every index id has exactly one task file (matching `id:` frontmatter / `# <id>` heading), and every `02_T<n>_<slug>.md` has exactly one index entry. Prototype docs (`02_proto_*.md`) are excluded from this check and validated against `## Checkpoints` instead. If they diverge, STOP and ask the user; do not guess or synthesize a task.
+- Parse the optional `## Checkpoints` table. Each `kind: prototype` row (`P<n>`) gets its own `P<n>` Item-state row; each `kind: review` row is a barrier on the referenced task row (no extra row or column - look it up from `## Checkpoints` when the task is reached). Verify prototype ids are unique, every prototype doc is referenced exactly once, every review row references an existing task id, and positions are `first`, `before T<n>`, or `after T<n>` with a real target. Unknown or cyclic ordering: STOP and ask the user.
+- Seed task and prototype entries, all `TODO`, cycles `0`, empty commit sha.
 - Planning findings and decisions are read from `02_plan.md`; your own entries go to the `(implementation)` sections of `03_impl.md`. Never rewrite the planning logs.
 
 `03_impl.md` template:
@@ -37,14 +39,15 @@ type: plan-implementation-state
 title: <goal> — implementation state
 ---
 # Implementation state
-Plan: ./02_plan.md (overview; task briefs are 02_<id>_<slug>.md)
+Plan: ./02_plan.md (overview; task briefs are 02_T<n>_<slug>.md; optional prototype briefs are 02_proto_<slug>.md)
 Plan format: detailed-v2
 VCS: git | branch: <current branch, never changed by you> | base: <HEAD sha at run start> | plan commit: <sha>
 
 ## Item state
-| id | status (TODO | DOING | REVIEW | DONE | BLOCKED(user-decision)) | cycles | commit (sha) | dsa (optional) |
+| id | status (TODO | DOING | REVIEW | USER_REVIEW | DONE | BLOCKED(user-decision)) | cycles | commit (sha) | dsa (optional) |
 |----|-------------------------------|--------|--------------|----------------|
 | T1 | TODO                          | 0      |              |                |
+| P1 | TODO                          | 0      |              |                |
 
 ## Findings log (implementation)
 - [developer|reviewer|scout] fact — source (file:line / command output)
@@ -53,19 +56,33 @@ VCS: git | branch: <current branch, never changed by you> | base: <HEAD sha at r
 | # | decision | rationale | decider (agent|user) | status (JUSTIFIED | NEEDS_USER resolved) |
 
 ## Plan amendments
+
+## User review log (implementation)
+<!-- append-only. The newest `pending` entry is the review packet shown on resume. -->
+### <P1|T3> - pending
+- Change: <uncommitted paths>
+- Run: <exact commands>
+- Expect: <observable result>
+- Provisional after this: <task ids or none>
+- Verdict: <filled on resume, verbatim>
 ```
 
-The `dsa` column is optional/backward-compatible: leave it empty on Pi without durable-subagents, on OpenCode, or in old plans that omit it. When using durable-subagents, record latest run refs such as `dev:<wid/key>; rev:<wid/key>` so interrupted runs can be reconciled.
+The `dsa` column is optional/backward-compatible: leave it empty on Pi without durable-subagents, on OpenCode, or in old plans that omit it. When using durable-subagents, record latest run refs such as `dev:<wid/key>; rev:<wid/key>` so interrupted runs can be reconciled. Plans without checkpoints behave exactly as before: omit the `P1` row and leave `## User review log (implementation)` empty (or omit it) - it is only used at prototype/review barriers.
 
 BEFORE the first task — VCS pre-flight, once, in this order:
 1. Not a git repo (`git rev-parse` fails): write `VCS: none` in the header, tell the user, skip EVERY commit rule below, and run the tasks uncommitted.
 2. Current branch only: never create/switch/delete a branch, never `git worktree`, `git stash`, `git revert`, `git checkout`, never `--amend`, never force-push - on your own initiative. Record `branch:` and `base:` (HEAD sha) in the header.
-3. The plan directory IS part of the shipped history, so it must be committed: if the planning docs are not already committed, committing them is the FIRST task of the run, before any implementation (`git add -- .agents/plans/<dir>/` then commit). "Already committed" = `git ls-files -- .agents/plans/<dir>/` lists `00_task.md`, `01_research.md`, `02_plan.md`, and every `02_<id>_<slug>.md`, AND `git status --short` is empty for those paths. `03_impl.md` is mutable state and does not affect this check; if only it is new or changed (resumed run), still commit the plan dir there - it carries state. Record the sha as `plan commit:` in the header. If the project's own ignore rules hide the plan path (`git check-ignore` hits it), ASK THE USER (NEEDS_USER, log it): un-ignore, force-add, or skip plan commits - never decide for them.
+3. The plan directory IS part of the shipped history, so it must be committed: if the planning docs are not already committed, committing them is the FIRST task of the run, before any implementation (`git add -- .agents/plans/<dir>/` then commit). "Already committed" = `git ls-files -- .agents/plans/<dir>/` lists `00_task.md`, `01_research.md`, `02_plan.md`, every `02_T<n>_<slug>.md`, and every checkpoint-referenced `02_proto_<slug>.md`, AND `git status --short` is empty for those paths. `03_impl.md` is mutable state and does not affect this check; if only it is new or changed (resumed run), still commit the plan dir there - it carries state. Record the sha as `plan commit:` in the header. If the project's own ignore rules hide the plan path (`git check-ignore` hits it), ASK THE USER (NEEDS_USER, log it): un-ignore, force-add, or skip plan commits - never decide for them.
 4. If the tree is dirty OUTSIDE the plan dir before task 1: ASK THE USER first (NEEDS_USER, log it) - commit, stash, or leave it. Never sweep foreign pre-existing changes into a task commit on your own judgement.
 
 Dispatch mechanism (capability-based):
 - **Pi + durable-subagents installed** (`subagents` tool available): dispatch **developer** and **reviewer** as separate durable `subagents` runs (do not chain dev output into reviewer through a hidden workflow; the orchestrator must see both handoffs). Keep reviewer fresh-context every cycle. On REQUEST_CHANGES, send `kind: "follow-up"` to the **same developer run/session** with the reviewer findings and required fixes; do not spawn a fresh developer unless that developer run is irrecoverably failed/stopped. Record latest run refs in the `dsa` column (`dev:<wid/key>; rev:<wid/key>`). For machine-local host-wide concurrency limits, use durable-subagents config (`maxRunning`, or `maxWipPerOrigin` for per-origin limits) instead of per-skill env vars. Protocol still enforces one writer at a time and sequential dev->review per cycle.
 - **Pi without durable-subagents / OpenCode**: use normal separate developer/reviewer subagent dispatch per cycle with standard behavior.
+
+Execution order (tasks + checkpoints):
+- Work through `## Task index` in order. Before task `T<k>`, run each prototype checkpoint whose position is `first` or `before T<k>` once, in table order; `first` runs before the first task. A prototype is never a task: dispatch the overview's global context + the full `02_proto_<slug>.md` verbatim to developer -> reviewer, exactly like a task brief.
+- After a task, if a `kind: review` checkpoint references it, treat it as a user barrier after the internal reviewer approves.
+- Unknown positions, or a prototype targeting a non-existent task: STOP and ask the user. Never guess the schedule.
 
 Per task, in order (skip DONE, handle BLOCKED per its note; always dispatch the CURRENT task file content):
 1. Dispatch **developer** subagent with the `## Context (applies to every task)` section from `02_plan.md` verbatim, the full current task file content verbatim, and the plan dir + task file paths. Do not send the whole plan; do not require the developer to read other docs. If the task references decision IDs, include those decision-log entries from `02_plan.md`. The brief tells it which choices are already made - it must not re-decide them.
@@ -75,27 +92,46 @@ Per task, in order (skip DONE, handle BLOCKED per its note; always dispatch the 
 3. Dispatch **reviewer** subagent (fresh context) with the same global context + current task file + the developer's handoff (Status / Done / Success check / Notes). The reviewer judges the current uncommitted change against that brief.
 4. On REQUEST_CHANGES: feed the findings table back to the developer for the next cycle. With durable-subagents, prefer same-session developer follow-up; otherwise dispatch a fresh developer cycle with the findings. **Max 5 implement/review cycles per task.** Update the cycles count each round.
 5. After the 5th cycle still failing: STOP and ASK THE USER how to proceed - another cycle, revise this task brief, skip it, or abort the run. Mark it BLOCKED with your question while waiting.
-6. On APPROVE (reviewer saw the success check pass): COMMIT the task (Commit rules below - the commit includes every review-driven fix, so it happens only here, after review), then mark it DONE with its sha in the Item state table, then trigger the next task.
+6. On APPROVE (reviewer saw the success check pass): if a `kind: review` checkpoint references this task, do NOT commit. Set the row to `USER_REVIEW`, append a pending review packet to `## User review log (implementation)`, stop, and tell the user how to test and resume (see User review barriers below). Otherwise COMMIT the task (Commit rules below - the commit includes every review-driven fix, so it happens only here, after review), then mark it DONE with its sha in the Item state table, then trigger the next task.
+
+Prototype checkpoints (`P<n>`), in order (skip DONE; handle BLOCKED per its note):
+1. Dispatch **developer** with the overview's global context + the full `02_proto_<slug>.md` verbatim + the plan dir/prototype path. The prototype is deliberately rough; do not ask for production hardening.
+2. Dispatch **reviewer** (fresh context) with the same context + prototype doc + the developer's handoff. It checks that the slice runs and demonstrates the behavior, and that the repo is not broken; production hardening is out of scope.
+3. On REQUEST_CHANGES: same developer/reviewer cycle as a task (max 5). On APPROVE: set `P<n>` to `USER_REVIEW` (never commit yet), append a pending review packet, stop, and tell the user how to run the user test script and resume.
+4. On user approval: commit the prototype doc + code + plan dir, mark `P<n>` DONE with the sha, append the verdict, re-cut/amend affected provisional tasks if the feedback requires it, then continue before the target task.
+5. On user changes: send the feedback verbatim to the same developer run (or a fresh developer cycle), then reviewer, back to `USER_REVIEW`; count the cycle.
+6. On user rejection: follow the `rejected` policy under User review barriers (discard | keep | re-plan). A discard/re-plan may make remaining tasks obsolete; stop and let the user direct.
+
+User review barriers (`USER_REVIEW`):
+- A barrier is a prototype checkpoint or a `kind: review` checkpoint. The item is internally approved but NOT committed. The newest pending entry in `## User review log (implementation)` is the review packet.
+- When resuming with a `USER_REVIEW` row: present the packet, do not rerun the task/prototype, and ask for exactly one verdict: `approved | changes | rejected | re-plan`.
+- `approved`: commit (task/prototype paths + plan dir), mark DONE, record the sha and the verdict, then continue. For a prototype, apply the post-checkpoint re-cut before the target task.
+- `changes`: dispatch the developer with the user's feedback verbatim (prefer the same durable developer session), then a fresh reviewer, then return to `USER_REVIEW`. These cycles count toward the max 5; after 5, ask the user (cycle/revise/skip/abort).
+- `rejected`: ask discard | keep | re-plan. Never revert, checkout, or clean on your own initiative; only on explicit user instruction. If discarded, return the tree to a clean state before the next task. If kept, leave the change uncommitted, mark the item `BLOCKED(user-decision)` with a note "kept at user request - not user-validated", exclude its paths from later task commits (stage only each later task's `## Done` paths), and report it as unvalidated; never commit it without a later explicit user instruction.
+- `re-plan`: stop; tell the user to re-enter `/plan` on the same directory (material goal change) and do not continue.
 
 Missing facts and amendments (plans may change):
-- If the developer reports a fact that is missing from, or contradicts, the code, do NOT let it guess or silently adapt. If the fact needs gathering, dispatch a **scout** subagent (read-only) for it, then amend the affected `02_<id>_<slug>.md` (and the `02_plan.md` index/context if scope changed) with the evidence, and append a `## Plan amendments` block to `03_impl.md`: what changed, reason, source, decider. Re-dispatch from the amended task file.
-- The current task file is always the single source for the brief. Do not keep an alternative copy elsewhere.
+- If the developer reports a fact that is missing from, or contradicts, the code, do NOT let it guess or silently adapt. If the fact needs gathering, dispatch a **scout** subagent (read-only) for it, then amend the affected `02_T<n>_<slug>.md`, `02_proto_<slug>.md`, and/or `02_plan.md` (index/checkpoints/context if scope changed) with the evidence, and append a `## Plan amendments` block to `03_impl.md`: what changed, reason, source, decider. Re-dispatch from the amended brief.
+- After a user review at a checkpoint, you MAY rewrite/split/merge the affected provisional task files vertically to match the validated slice, update the Task index and Item state table, and log `### C<n> - after <checkpoint>: what changed, why, source, decider`. Do not silently keep a task that the user's feedback invalidated.
+- Mid-run, if evidence shows that a user decision or a rough slice would prevent wasted work, propose adding a review barrier or prototype checkpoint to the user. On approval, amend `02_plan.md` (checkpoints/index), create the `02_proto_<slug>.md` if needed, add the Item-state row(s), and log the amendment. Never add a checkpoint silently.
+- If the validated slice reveals a repeatable pattern, propose a normal task that writes a skill capturing it; ask the user first, then add it like any follow-up task.
+- The current task/prototype file is always the single source for the brief. Do not keep an alternative copy elsewhere.
 - A FULL re-plan (the goal changed materially) is not done here: tell the user to re-enter `/plan` (or `/research` if the task itself changed). Plans may be revised in place; do not create a new directory just to revise.
 
-Resume/interruption (durable-subagents): if a session is interrupted/aborted, `pi --continue` restores conversation but does not resume durable runs by itself. Before starting new work, read `03_impl.md`, inspect durable-subagents state (`subagents` status/describe or `pi-durable-subagents status/resume` workflow), and reconcile by `dsa` refs and item state: DONE+commit => skip; developer sealed but reviewer missing => dispatch reviewer; reviewer REQUEST_CHANGES before interruption => send developer follow-up; asking/blocked => surface to user. Use `drain`/`stop-all` to pause and `resume [wid]` to continue; never use final `stop` for a resumable pause. Never rerun DONE items or duplicate commits.
+Resume/interruption (durable-subagents): if a session is interrupted/aborted, `pi --continue` restores conversation but does not resume durable runs by itself. Before starting new work, read `03_impl.md`, inspect durable-subagents state (`subagents` status/describe or `pi-durable-subagents status/resume` workflow), and reconcile by `dsa` refs and item state: DONE+commit => skip; `USER_REVIEW` => present the pending review packet and wait for the user's verdict, never rerun; developer sealed but reviewer missing => dispatch reviewer; reviewer REQUEST_CHANGES before interruption => send developer follow-up; asking/blocked => surface to user. Use `drain`/`stop-all` to pause and `resume [wid]` to continue; never use final `stop` for a resumable pause. Never rerun DONE items or duplicate commits.
 
-Commit rules (one commit per DONE task + the plan commit):
-- Commit ONLY on APPROVE, never mid-cycle, never on REQUEST_CHANGES, never on BLOCKED (leave blocked work in the tree so the user can inspect it). One commit per task squashes all its cycles - intermediate cycles may not pass their own check, so do NOT commit per cycle unless the user asked for it.
-- Stage exactly the developer's `## Done` paths plus the plan directory: `git add -- <path> [...] .agents/plans/<dir>/`. NEVER `git add -A`, `git add .`, `git commit -a`, or a bare `git commit` - unrelated dirty files stay out of the commit.
-- Subject and body follow the PROJECT's convention, which this workflow deliberately does NOT define: read the repo's CONTRIBUTING/docs and its commit history, then match that style. What the message must convey: the task id and its success check (command + result).
-- After the commit, write the sha into that task's `commit` column. That write is itself a change to `03_impl.md`, so it is carried by the NEXT task's commit; after the LAST task, if the plan dir is still dirty, make one final state-only commit (`git add -- .agents/plans/<dir>/`).
-- The developer never commits and never stages - you own the commit boundary, so the reviewer always sees the task's full uncommitted change and a commit never splits review fixes off.
+Commit rules (one commit per DONE task + one per approved prototype checkpoint + the plan commit):
+- Commit ONLY after the relevant gate: reviewer APPROVE for a normal task, plus user approval at a prototype or review barrier. Never mid-cycle, never on REQUEST_CHANGES, never in USER_REVIEW, never on BLOCKED (leave the change in the tree so the user can inspect it). One commit per item squashes all its cycles - intermediate cycles may not pass their own check, so do NOT commit per cycle unless the user asked for it.
+- Stage exactly the developer's `## Done` paths plus the plan directory: `git add -- <path> [...] .agents/plans/<dir>/`. For an approved prototype, include the `02_proto_<slug>.md` doc and its plan-dir changes. NEVER `git add -A`, `git add .`, `git commit -a`, or a bare `git commit` - unrelated dirty files stay out of the commit.
+- Subject and body follow the PROJECT's convention, which this workflow deliberately does NOT define: read the repo's CONTRIBUTING/docs and its commit history, then match that style. What the message must convey: the task/prototype id, its success check (command + result), and the user review verdict for a checkpoint.
+- After the commit, write the sha into that item's `commit` column. That write is itself a change to `03_impl.md`, so it is carried by the NEXT item's commit; after the LAST item, if the plan dir is still dirty, make one final state-only commit (`git add -- .agents/plans/<dir>/`).
+- The developer never commits and never stages - you own the commit boundary, so the reviewer always sees the item's full uncommitted change and a commit never splits review fixes off.
 
 State rules:
-- After EVERY cycle update `03_impl.md`: status (TODO/DOING/REVIEW/DONE/BLOCKED), cycles count, new findings, new decisions (rationale + decider), and `## Plan amendments` when the plan docs were amended. Append-only logs; never rewrite settled entries.
+- After EVERY cycle update `03_impl.md`: status (TODO/DOING/REVIEW/USER_REVIEW/DONE/BLOCKED), cycles count, new findings, new decisions (rationale + decider), `## Plan amendments` when the plan docs were amended, and `## User review log (implementation)` when entering/leaving a barrier. Append-only logs; never rewrite settled entries.
 - ONE writer at a time; parallelize only read-only agents.
-- Structured handoffs: task briefs, findings, decision entries verbatim - no paraphrasing.
-- One-line status per cycle to the user: `task k/N, cycle c/5: title -> result`.
-- When all tasks are DONE: make the final state-only commit if the plan dir is still dirty, then report the summary (tasks done, decisions taken, checks passed, plan amendments made, commits made with their shas) and stop.
+- Structured handoffs: task/prototype briefs, findings, decision entries verbatim - no paraphrasing.
+- One-line status per cycle to the user: `task k/N, cycle c/5: title -> result` (or `prototype P<n>, cycle c/5: title -> result`).
+- When all tasks and prototype checkpoints are DONE: make the final state-only commit if the plan dir is still dirty, then report the summary (tasks/prototypes done, decisions taken, checks passed, user verdicts, plan amendments made, commits made with their shas) and stop.
 
 Trivial single-edit tasks with no plan file: do them directly, no team.

@@ -1,6 +1,6 @@
 ---
 name: plan
-description: "Phase 1 - planning protocol. Run in a fresh session after /research: consume the plan directory's 00_task.md + 01_research.md, gather remaining gaps ONLY through scout subagents, ask the user about NEEDS_USER decisions, right-size the work, and write 02_plan.md plus one 02_<id>_<slug>.md per task (detailed-v2: overview + self-contained task files + planning logs; multiple small writes; never creates the directory). Not for trivial one-line edits."
+description: "Phase 1 - planning protocol. Run in a fresh session after /research: consume the plan directory's 00_task.md + 01_research.md, gather remaining gaps ONLY through scout subagents, assess and propose optional prototypes/review barriers, ask the user about NEEDS_USER decisions, right-size the work, and write 02_plan.md plus one 02_T<n>_<slug>.md per task and optional 02_proto_<slug>.md prototype briefs (detailed-v2: overview + self-contained task/prototype files + planning logs; multiple small writes; never creates the directory). Not for trivial one-line edits."
 disable-model-invocation: true
 ---
 
@@ -25,19 +25,21 @@ Protocol:
    - **OpenCode**: dispatch `scout` subagents through the normal allowed mechanism; use standard behavior.
 
 4. Build the plan yourself (you are the planning brain): decompose by deliverables, not by a target count. Right-size each task with the checks below. Keep scout findings verbatim, with their source, in the Findings log - they are the raw inputs to the detailed task briefs, not a substitute for them.
-5. Record EVERY decision you make in the Decision log with a rationale. A decision without a defensible rationale (user taste, unverifiable convention, genuine fork) is a NEEDS_USER entry: ASK THE USER in this session (wait for the answer), then fold it in. Never assume. No NEEDS_USER entry may remain open when the plan is settled.
-6. Write the plan as MULTIPLE files in the existing directory:
-   - `02_plan.md` - the overview: pointers, global context, task index, planning findings/decision logs, coverage check, handoff.
-   - one `02_<id>_<slug>.md` per task - the self-contained task brief (`id` = `T1`..`Tn`, `slug` = 2-4 kebab words).
+5. Assess checkpoints BEFORE writing the plan: decide whether a prototype or a mid-plan review barrier would prevent wasted implementation (see "Checkpoint assessment" below). When useful, propose a compact checkpoint list to the user with what would be tested, the cost, and which later tasks would become provisional; ASK the user (NEEDS_USER) and wait. Honor any prototype or review barrier the user requests. If you decide none are useful, record that as a JUSTIFIED decision with the reason. A prototype always ends in a user review barrier and is a separate `02_proto_<slug>.md`, never a task.
+6. Record EVERY decision you make in the Decision log with a rationale. A decision without a defensible rationale (user taste, unverifiable convention, genuine fork) is a NEEDS_USER entry: ASK THE USER in this session (wait for the answer), then fold it in. Never assume. No NEEDS_USER entry may remain open when the plan is settled.
+7. Write the plan as MULTIPLE files in the existing directory:
+   - `02_plan.md` - the overview: pointers, global context, task index, optional `## Checkpoints` schedule, planning findings/decision logs, coverage check, handoff.
+   - one `02_T<n>_<slug>.md` per task - the self-contained task brief (`n` = 1..N, `slug` = 2-4 kebab words).
+   - optional `02_proto_<slug>.md` per accepted prototype - the self-contained prototype brief (`P<n>` id), linked from `## Checkpoints` and never listed in `## Task index`.
 
-   Write it with as many small writes/tool calls as you need: overview skeleton first, then one task file at a time, then the final index/log pass. Do NOT try to write the whole plan in a single tool call. You may revise your own plan files until the plan is settled.
-7. Do not create `03_impl.md` (Phase 2 creates it), do not create any other file, and do not implement anything. The phases stay decoupled: research produced the facts (`00_task.md` + `01_research.md`), you produce the plan (`02_plan.md` + task files), Phase 2 produces the state (`03_impl.md`).
+   Write it with as many small writes/tool calls as you need: overview skeleton first, then one task or prototype file at a time, then the final index/checkpoint/log pass. Do NOT try to write the whole plan in a single tool call. You may revise your own plan files until the plan is settled.
+8. Do not create `03_impl.md` (Phase 2 creates it), do not create any other file, and do not implement anything. The phases stay decoupled: research produced the facts (`00_task.md` + `01_research.md`), you produce the plan (`02_plan.md` + task/prototype files), Phase 2 produces the state (`03_impl.md`).
 
 ## Task right-sizing
 
 The number of tasks is an output, not a target. One task or many is fine if each passes the checks below. Never merge tasks just to hit a number, and never fragment work that belongs in one reviewer gate.
 
-A **task** is one deliverable with one success-check gate (a command or observable; it may run build+tests) and one fresh-reviewer gate. A **brief** is the overview's global context plus one task file - everything the implementer receives. A **budget** is a set of split/merge signals, not a quota.
+A **task** is one deliverable with one success-check gate (a command or observable; it may run build+tests) and one fresh-reviewer gate. A **brief** is the overview's global context plus one task or prototype file - everything the implementer receives. A **budget** is a set of split/merge signals, not a quota.
 
 | Signal | Target | Hard cap / action |
 |--------|--------|-------------------|
@@ -53,6 +55,38 @@ A **task** is one deliverable with one success-check gate (a command or observab
 - A brief is a decision record, not a code transcript: include exact paths, names, signatures, formats, defaults, error behavior, ordering, edge cases, tests, and commands. Paste full code only for a non-obvious algorithm or an exact required shape; the implementer writes the body.
 - If the plan is too large to review in one sitting, propose splitting the goal into multiple plan directories (one per milestone) and ask the user. Do not merge tasks to make it fit.
 - Research spikes are allowed only if they produce a written decision and a follow-up implementation task; otherwise use scout.
+
+## Checkpoint assessment (prototypes and review barriers)
+
+A checkpoint is an optional pause for user testing. It is never a substitute for a task brief or a success check. Assess checkpoints while decomposing, then ask the user before writing the plan.
+
+Propose a **prototype** (`02_proto_<slug>.md`, id `P<n>`) when at least one is true:
+- the requirement, UX, or desired behavior is ambiguous enough that a small runnable slice would settle it;
+- the work depends on an unproven integration, library behavior, or technical assumption;
+- a large downstream investment depends on a design choice the user should see first;
+- several vertical cuts are plausible and a first crosscut would reveal the right one.
+
+Propose a **review barrier** (`kind: review` in `## Checkpoints`) without a prototype when at least one is true:
+- a user-facing milestone is complete and the user's taste/feedback should shape the next tasks;
+- the next step is a risky, wide, or hard-to-reverse refactor;
+- the next work can be parallelized or cut vertically only after the user sees the current state;
+- the first implementation of a pattern should be reviewed before repeating that pattern.
+
+Do not propose checkpoints for mechanical, well-specified, or trivial work; record a JUSTIFIED decision explaining why none are useful. A checkpoint proposal is a NEEDS_USER decision: state what the user would test, the rough cost, and which later tasks would become provisional, then wait for the answer.
+
+Each accepted checkpoint gets a row in `## Checkpoints`:
+- `kind: prototype` - `ref` links exactly one `02_proto_<slug>.md`; `position` is `first` or `before T<n>`; the prototype always ends in a user review barrier.
+- `kind: review` - `ref` is an existing task id; `position` is `after T<n>`; execution pauses after that task's internal review, before commit.
+
+Prototype budget: use the same context/files/brief budget as a task. A prototype must run and be testable, but it is deliberately rough (throwaway or hardenable) and is not production hardening. Prototype docs are never listed in `## Task index`; the `## Checkpoints` table is the only schedule. The `affects` cell names only tasks after the checkpoint (use explicit ids or `T<n+1>..TN`), never the checkpoint's own task.
+
+After a checkpoint, the orchestrator may re-cut provisional tasks vertically with the user's feedback (logged amendments). If the goal changes materially, the user re-enters `/plan`.
+
+## Skill harvesting (optional)
+
+While decomposing, consider whether the work establishes a repeatable pattern, convention, or reusable procedure worth capturing as a skill. When it does, propose a **normal task** (`02_T<n>_<slug>.md`) that writes the skill, usually placed after the first implementation and review that prove the pattern. Ask the user (NEEDS_USER) and record the decision. Skill harvesting is a heuristic plus an ordinary task - it is never a new task kind, a checkpoint, or a separate phase. Do not propose it for one-off, mechanical, or trivial work.
+
+The orchestrator may also propose such a task mid-run after a validated slice; it adds it like any follow-up task (index + item-state row + logged amendment).
 
 ## Plan template (detailed-v2)
 
@@ -84,6 +118,13 @@ Plan format: detailed-v2
 |----|-------|------------|-------|---------------|------|
 | T1 | [T1 - <title>](./02_T1_<slug>.md) | - | <exact paths> | <command/observable> | <files / lines / brief tokens> |
 
+## Checkpoints
+<omit this section entirely when there are no checkpoints; otherwise one row per prototype or review barrier>
+| id | kind | ref | position | user test | affects | decision |
+|----|------|-----|----------|-----------|---------|----------|
+| P1 | prototype | [P1 - <title>](./02_proto_<slug>.md) | before T1 | <exact commands + observable> | <affected task ids> provisional | <decision #> |
+| B1 | review | T<n> | after T<n> | <what to inspect/test> | <later task ids> provisional | <decision #> |
+
 ## Findings log (planning)
 - [scout] fact - source (file:line / URL)
 
@@ -95,14 +136,16 @@ Plan format: detailed-v2
 | requirement / user goal | task(s) | how verified |
 |-------------------------|---------|--------------|
 
+<map prototype/checkpoint risks to the checkpoint id in the task(s) column>
+
 ## Handoff
 Status: ready
 Next: ./03_impl.md
 ```
 
-Every task is a SEPARATE file `02_<id>_<slug>.md`; the overview never contains the task briefs. The index title cell links the task file, and each task file links back to `02_plan.md` (minimal OKF: relative Markdown links).
+Every task is a SEPARATE file `02_T<n>_<slug>.md` and every prototype is a SEPARATE file `02_proto_<slug>.md`; the overview never contains the briefs. The index title cell links the task file; the checkpoint `ref` links the prototype file; every task/prototype file links back to `02_plan.md` (minimal OKF: relative Markdown links).
 
-`02_<id>_<slug>.md` (one per task):
+`02_T<n>_<slug>.md` (one per task):
 
 ```markdown
 ---
@@ -114,6 +157,7 @@ Plan: [02_plan.md](./02_plan.md)
 # T1 - <title>
 
 **Depends on:** <id or ->
+**Provisional until:** <checkpoint id (P<n>/B<n>) or ->
 **Size:** <why this is within budget>
 **Why:** <what deliverable this is and why it exists>
 **Current state (verified):** <exact facts with file:line or URL; mark unconfirmed as UNVERIFIED>
@@ -140,6 +184,41 @@ Plan: [02_plan.md](./02_plan.md)
 **References:** <optional: exact sources, file:line or URL>
 ```
 
+`02_proto_<slug>.md` (one per accepted prototype; never in the Task index):
+
+```markdown
+---
+type: plan-prototype
+title: <prototype title>
+id: P1
+---
+Plan: [02_plan.md](./02_plan.md)
+# P1 - <title>
+
+**Runs before:** first | before T<n>
+**Hypothesis / risk tested:** <the assumption this slice proves or disproves>
+**Vertical slice:** <the smallest end-to-end behavior the user can exercise>
+**Deliberately rough / throwaway:** <what is intentionally not hardened>
+**Files:**
+- Create: <exact paths>
+- Modify: <exact paths>
+- Read first: <exact paths>
+
+**Interfaces:**
+- Consumes: <exact names, signatures, types>
+- Produces: <exact names, signatures, types>
+
+**Implementation brief:**
+1. <ordered step with exact paths, names, formats, and behavior>
+
+**User test script:** <exact commands and the observable result the user should see; include cleanup>
+**Success check:** <the single command or observable gate; the user test script satisfies this when it is the gate>
+**Review focus:** <what a fresh reviewer must scrutinize; production hardening is out of scope>
+**Post-review options:** harden in place | replace | discard; <affected provisional tasks>
+**Out of scope:** <what this prototype must not change>
+**References:** <optional: exact sources, file:line or URL>
+```
+
 ## Task brief rules
 
 - The task file plus the `## Context (applies to every task)` section of `02_plan.md` must be self-contained. Never write "see Findings log" or "see Decision log" inside a task file; those logs are the audit trail, not a dependency.
@@ -150,12 +229,15 @@ Plan: [02_plan.md](./02_plan.md)
 - If docs must change in the same task (for example, a format change), include them in `Files` and the acceptance criteria.
 - The implementer should not need to read the Findings/Decision logs to do the work.
 - Every task file starts with `Plan: [02_plan.md](./02_plan.md)` and uses one `# <id>` heading; the overview index is the only task list.
+- Prototype docs follow the same self-containment rule and start with the same `Plan:` pointer. A prototype is never a task: do not put it in `## Task index`; link it from exactly one prototype checkpoint row.
+- Tasks expected to change after a checkpoint carry `**Provisional until:** <checkpoint id>`; the brief is still complete and implementable as a fallback.
+- `## Checkpoints` is the only schedule and the only place a review barrier is declared; task files do not duplicate barrier flags.
 
 ## Self-review before handoff
 
 Do not declare the plan settled until every line passes:
 
-- Coverage: every requirement/goal from `00_task.md` (and every research gap that matters) maps to at least one task.
+- Coverage: every requirement/goal from `00_task.md` (and every research gap that matters) maps to at least one task or checkpoint.
 - Size: every task passes the budget, or has a written reason why it cannot be split.
 - Self-containment: every task has current state, already-done notes, exact files, interfaces, implementation steps, pinned decisions, edge cases, tests, success check, review focus, and out-of-scope.
 - Specificity: a medium model could implement it from the brief without a clarifying question.
@@ -163,11 +245,16 @@ Do not declare the plan settled until every line passes:
 - Dependency order: no cycles; every dependency is earlier.
 - Decision trace: every decision that binds a task appears in its `Pinned decisions` or in the global context.
 - No placeholders; no "see Findings log"; no unmarked guesses.
-- Index/task-file parity: every index row has exactly one `02_<id>_<slug>.md` and vice versa, and the link resolves.
+- Index/task-file parity: every index row has exactly one `02_T<n>_<slug>.md` and vice versa, and the link resolves.
+- Checkpoint/prototype parity: every prototype checkpoint row links exactly one `02_proto_<slug>.md` and vice versa; every review-barrier row references an existing task; every `position` (`first`, `before T<n>`, `after T<n>`) resolves; no ordering cycles.
+- Prototype self-containment: every prototype has a hypothesis/risk, vertical slice, files, interfaces, implementation brief, user test script, success check, review focus, post-review options, and out-of-scope; it always ends in a user barrier.
+- Provisional marking: every task affected by a checkpoint says `**Provisional until:** <checkpoint id>`.
+- Checkpoint decision: the user's answer (or a JUSTIFIED "no checkpoints" decision) is in the Decision log; no prototype lacks a user review barrier.
+- Skill harvesting: if the work establishes a repeatable pattern, a normal skill-writing task or the user's decision against it is recorded (never a new task kind).
 - No open NEEDS_USER entries.
 
 ## Settling
 
-The plan is SETTLED when: no open scout requests; no NEEDS_USER entries; every task has exactly one success check; every task passes the size and self-containment checks; the Coverage check is complete; the task index and task files match; and `02_plan.md`'s `## Handoff` says `Status: ready`. Then show the user the task index, the Decision log, and a short summary, tell them to read the task files at their exact paths, and tell them: **start a new session and run the implement skill** (`/skill:implement` / `/implement`) with the plan directory. Do not paste the whole plan into the chat, and do not start implementing here.
+The plan is SETTLED when: no open scout requests; no NEEDS_USER entries; every task has exactly one success check; every task passes the size and self-containment checks; every accepted prototype is self-contained and has a user barrier; the checkpoint table resolves and has no ordering cycles; the Coverage check is complete; the task index and task files match; the checkpoint/prototype links match; and `02_plan.md`'s `## Handoff` says `Status: ready`. Then show the user the task index, the checkpoint table, the Decision log, and a short summary, tell them to read the task/prototype files at their exact paths, and tell them: **start a new session and run the implement skill** (`/skill:implement` / `/implement`) with the plan directory. Do not paste the whole plan into the chat, and do not start implementing here.
 
 Rules: the plan is a decision record, not prose; one deliverable per task; every task self-contained and verifiable without reading your reasoning; plans may be amended later by the orchestrator with logged evidence, so do not pretend they are immutable. Trivial single-edit tasks skip the ceremony - just say so and offer direct execution.
