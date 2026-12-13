@@ -9,7 +9,7 @@ disable-model-invocation: true
 You run in a fresh session. Your state is a plan DIRECTORY: `.agents/plans/<YYYY-MM-DD>_<short-slug>/` created by the research phase, containing:
 - `00_task.md` - the user's request verbatim (never edited).
 - `01_research.md` - the Phase-0 facts and gaps (planning input, never rewritten).
-- `02_plan.md` - the plan overview: pointers, global context, task index, optional `## Checkpoints`, planning logs, coverage check, handoff.
+- `02_plan.md` - the plan overview: pointers, the required `## At a glance` impact summary, global context, task index, optional `## Checkpoints`, planning logs, coverage check, handoff.
 - `02_T<n>_<slug>.md` - one self-contained task brief per task.
 - `02_proto_<slug>.md` - optional self-contained prototype brief (`P<n>`), linked from `## Checkpoints`; never a task.
 - `03_impl.md` - the implementation state + logs, created by YOU in this session.

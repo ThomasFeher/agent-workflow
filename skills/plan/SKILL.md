@@ -1,6 +1,6 @@
 ---
 name: plan
-description: "Phase 1 - planning protocol. Run in a fresh session after /research: consume the plan directory's 00_task.md + 01_research.md, gather remaining gaps ONLY through scout subagents, assess and propose optional prototypes/review barriers, ask the user about NEEDS_USER decisions, right-size the work, and write 02_plan.md plus one 02_T<n>_<slug>.md per task and optional 02_proto_<slug>.md prototype briefs (detailed-v2: overview + self-contained task/prototype files + planning logs; multiple small writes; never creates the directory). Not for trivial one-line edits."
+description: "Phase 1 - planning protocol. Run in a fresh session after /research: consume the plan directory's 00_task.md + 01_research.md, gather remaining gaps ONLY through scout subagents, assess and propose optional prototypes/review barriers, ask the user about NEEDS_USER decisions, right-size the work, and write 02_plan.md plus one 02_T<n>_<slug>.md per task and optional 02_proto_<slug>.md prototype briefs (detailed-v2: overview led by a required At-a-glance impact summary + self-contained task/prototype files + planning logs; multiple small writes; never creates the directory). Not for trivial one-line edits."
 disable-model-invocation: true
 ---
 
@@ -28,11 +28,11 @@ Protocol:
 5. Assess checkpoints BEFORE writing the plan: decide whether a prototype or a mid-plan review barrier would prevent wasted implementation (see "Checkpoint assessment" below). When useful, propose a compact checkpoint list to the user with what would be tested, the cost, and which later tasks would become provisional; ASK the user (NEEDS_USER) and wait. Honor any prototype or review barrier the user requests. If you decide none are useful, record that as a JUSTIFIED decision with the reason. A prototype always ends in a user review barrier and is a separate `02_proto_<slug>.md`, never a task.
 6. Record EVERY decision you make in the Decision log with a rationale. A decision without a defensible rationale (user taste, unverifiable convention, genuine fork) is a NEEDS_USER entry: ASK THE USER in this session (wait for the answer), then fold it in. Never assume. No NEEDS_USER entry may remain open when the plan is settled.
 7. Write the plan as MULTIPLE files in the existing directory:
-   - `02_plan.md` - the overview: pointers, global context, task index, optional `## Checkpoints` schedule, planning findings/decision logs, coverage check, handoff.
+   - `02_plan.md` - the overview: pointers, the required `## At a glance` impact summary, global context, task index, optional `## Checkpoints` schedule, planning findings/decision logs, coverage check, handoff.
    - one `02_T<n>_<slug>.md` per task - the self-contained task brief (`n` = 1..N, `slug` = 2-4 kebab words).
    - optional `02_proto_<slug>.md` per accepted prototype - the self-contained prototype brief (`P<n>` id), linked from `## Checkpoints` and never listed in `## Task index`.
 
-   Write it with as many small writes/tool calls as you need: overview skeleton first, then one task or prototype file at a time, then the final index/checkpoint/log pass. Do NOT try to write the whole plan in a single tool call. You may revise your own plan files until the plan is settled.
+   Write it with as many small writes/tool calls as you need: overview skeleton first (starting with `## At a glance`), then one task or prototype file at a time, then the final index/checkpoint/log pass. End with a reconciliation pass that makes the At-a-glance size numbers and interaction schedule agree with the completed Task index and `## Checkpoints`. Do NOT try to write the whole plan in a single tool call. You may revise your own plan files until the plan is settled.
 8. Do not create `03_impl.md` (Phase 2 creates it), do not create any other file, and do not implement anything. The phases stay decoupled: research produced the facts (`00_task.md` + `01_research.md`), you produce the plan (`02_plan.md` + task/prototype files), Phase 2 produces the state (`03_impl.md`).
 
 ## Task right-sizing
@@ -88,6 +88,28 @@ While decomposing, consider whether the work establishes a repeatable pattern, c
 
 The orchestrator may also propose such a task mid-run after a validated slice; it adds it like any follow-up task (index + item-state row + logged amendment).
 
+## Required impact summary (At a glance)
+
+Every `02_plan.md` opens with a mandated `## At a glance` section, placed immediately after the `Plan format:` line and BEFORE `## Context`, so the user sees the plan's impact before any detail. It summarizes the plan; it never substitutes for the task briefs or the `## Checkpoints` table, and it is reconciled against them before the plan is settled.
+
+Four blocks are ALWAYS present, in this order, and never blank, `TBD`, or a placeholder:
+
+- **User-facing changes** - plain language a non-implementer understands: what the user will see, the exact entry point (command, flag, route, screen), the before -> after behavior, and the observable result. List every user-visible change; when there is none, write `None - <why the change is internal only>`.
+- **Architectural changes** - modules/files and their boundaries, interfaces/signatures, and data flow. This block also covers structural and compatibility change: breaking or backward-incompatible changes, dependency additions/removals/version bumps, and schema/data/format migrations. When there is none, write `None`.
+- **Estimated size** - changed production LOC as a range with a confidence note (`~<low>-<high> LOC, <confidence>`), files touched, and task count. It must agree with the Task index's per-task sizes; reconcile the two before settling.
+- **User interactions** - every pause where the user must act: checkpoint ids and positions, or `None - fully unattended`. Always state the **longest unattended stretch** (task range plus rough LOC) so the user can judge how long the implementation runs before they are needed.
+
+Two blocks are OPTIONAL - include each when it would prevent a surprise, omit it otherwise:
+
+- **Risks / UNVERIFIED** - assumptions that could invalidate the plan and what would verify them.
+- **Prerequisites** - environment, secrets, or manual setup/migrations the user must do before or during implementation.
+
+Rules:
+- The user-facing text must be understood without reading code or the task files; no internal jargon.
+- "None" is valid only with a reason where the block asks for one.
+- The At-a-glance is derived from the FINISHED plan: after editing the Task index or `## Checkpoints`, re-check its numbers and schedule.
+- Keep it short: a handful of bullets per block, not a duplicate of the plan.
+
 ## Plan template (detailed-v2)
 
 `02_plan.md` (the overview):
@@ -103,6 +125,20 @@ Research: [01_research.md](./01_research.md)
 Date: YYYY-MM-DD
 Goal: <one line>
 Plan format: detailed-v2
+
+## At a glance
+
+**User-facing changes**
+- <plain language: what the user sees, exact entry point, before -> after; or "None - <why internal only>">
+
+**Architectural changes**
+- <modules/files, interfaces/signatures, data flow; include breaking changes, dependency changes, and schema/data/format migrations here; or "None">
+
+**Estimated size**
+- ~<low>-<high> production LOC (<confidence>), <F> files, <T> tasks; per-task detail in the Task index
+
+**User interactions**
+- <None - fully unattended | P<n> before T<n>, B<n> after T<n>; longest unattended stretch T<a>..T<b> (~<N> LOC)>
 
 ## Context (applies to every task)
 - Goal / success shape: <what success looks like for the whole plan>
@@ -239,6 +275,8 @@ Do not declare the plan settled until every line passes:
 
 - Coverage: every requirement/goal from `00_task.md` (and every research gap that matters) maps to at least one task or checkpoint.
 - Size: every task passes the budget, or has a written reason why it cannot be split.
+- At a glance: `02_plan.md` opens with `## At a glance` right after `Plan format:`; all four required blocks are present, specific, and placeholder-free; the user-facing block is plain language with an observable entry point or an explicit `None - <why>`; the architectural block covers breaking changes, dependency changes, and data/schema/format changes when they exist; optional Risks/Prerequisites blocks appear only when material.
+- At-a-glance consistency: the estimated LOC range and task count agree with the Task index; the user interactions agree with `## Checkpoints` (or say `None - fully unattended` when there are none); the longest unattended stretch resolves to real task ids.
 - Self-containment: every task has current state, already-done notes, exact files, interfaces, implementation steps, pinned decisions, edge cases, tests, success check, review focus, and out-of-scope.
 - Specificity: a medium model could implement it from the brief without a clarifying question.
 - Interface consistency: every `Produces` name/signature matches later `Consumes` entries; no undefined symbols.
@@ -255,6 +293,6 @@ Do not declare the plan settled until every line passes:
 
 ## Settling
 
-The plan is SETTLED when: no open scout requests; no NEEDS_USER entries; every task has exactly one success check; every task passes the size and self-containment checks; every accepted prototype is self-contained and has a user barrier; the checkpoint table resolves and has no ordering cycles; the Coverage check is complete; the task index and task files match; the checkpoint/prototype links match; and `02_plan.md`'s `## Handoff` says `Status: ready`. Then show the user the task index, the checkpoint table, the Decision log, and a short summary, tell them to read the task/prototype files at their exact paths, and tell them: **start a new session and run the implement skill** (`/skill:implement` / `/implement`) with the plan directory. Do not paste the whole plan into the chat, and do not start implementing here.
+The plan is SETTLED when: no open scout requests; no NEEDS_USER entries; every task has exactly one success check; every task passes the size and self-containment checks; every accepted prototype is self-contained and has a user barrier; the checkpoint table resolves and has no ordering cycles; the Coverage check is complete; the task index and task files match; the checkpoint/prototype links match; and `02_plan.md`'s `## Handoff` says `Status: ready`. Then show the user the At-a-glance impact summary, the task index, the checkpoint table, the Decision log, and a short summary, tell them to read the task/prototype files at their exact paths, and tell them: **start a new session and run the implement skill** (`/skill:implement` / `/implement`) with the plan directory. Do not paste the whole plan into the chat, and do not start implementing here.
 
 Rules: the plan is a decision record, not prose; one deliverable per task; every task self-contained and verifiable without reading your reasoning; plans may be amended later by the orchestrator with logged evidence, so do not pretend they are immutable. Trivial single-edit tasks skip the ceremony - just say so and offer direct execution.
