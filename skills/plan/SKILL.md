@@ -82,12 +82,6 @@ Prototype budget: use the same context/files/brief budget as a task. A prototype
 
 After a checkpoint, the orchestrator may re-cut provisional tasks vertically with the user's feedback (logged amendments). If the goal changes materially, the user re-enters `/plan`.
 
-## Skill harvesting (optional)
-
-While decomposing, consider whether the work establishes a repeatable pattern, convention, or reusable procedure worth capturing as a skill. When it does, propose a **normal task** (`02_T<n>_<slug>.md`) that writes the skill, usually placed after the first implementation and review that prove the pattern. Ask the user (NEEDS_USER) and record the decision. Skill harvesting is a heuristic plus an ordinary task - it is never a new task kind, a checkpoint, or a separate phase. Do not propose it for one-off, mechanical, or trivial work.
-
-The orchestrator may also propose such a task mid-run after a validated slice; it adds it like any follow-up task (index + item-state row + logged amendment).
-
 ## Required impact summary (At a glance)
 
 Every `02_plan.md` opens with a mandated `## At a glance` section, placed immediately after the `Plan format:` line and BEFORE `## Context`, so the user sees the plan's impact before any detail. It summarizes the plan; it never substitutes for the task briefs or the `## Checkpoints` table, and it is reconciled against them before the plan is settled.
@@ -288,7 +282,6 @@ Do not declare the plan settled until every line passes:
 - Prototype self-containment: every prototype has a hypothesis/risk, vertical slice, files, interfaces, implementation brief, user test script, success check, review focus, post-review options, and out-of-scope; it always ends in a user barrier.
 - Provisional marking: every task affected by a checkpoint says `**Provisional until:** <checkpoint id>`.
 - Checkpoint decision: the user's answer (or a JUSTIFIED "no checkpoints" decision) is in the Decision log; no prototype lacks a user review barrier.
-- Skill harvesting: if the work establishes a repeatable pattern, a normal skill-writing task or the user's decision against it is recorded (never a new task kind).
 - No open NEEDS_USER entries.
 
 ## Settling
