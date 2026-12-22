@@ -1,6 +1,6 @@
 ---
 name: developer
-description: Implements code changes for one assigned task or prototype brief at a time. Use as the single writer; never run two developers in parallel on the same codebase.
+description: Implements code changes for one assigned task or prototype brief at a time. Use as the single writer for planned tasks/prototypes (the orchestrator writes alone only on the implement skill's Step 0 trivial direct path, which never dispatches you); never run two developers in parallel on the same codebase.
 mode: subagent
 ---
 

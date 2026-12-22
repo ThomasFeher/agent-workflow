@@ -1,6 +1,6 @@
 ---
 name: implement
-description: "Phase 2 - execution protocol. Run in a fresh session after planning: take the plan directory (or its 02_plan.md) as argument, gate it as detailed-v2 (optional prototype/review checkpoints), create 03_impl.md there, run developer/reviewer subagent cycles per self-contained task or prototype brief (max 5), pause in USER_REVIEW before commit at checkpoints and resume on the user's verdict, commit once per DONE task or approved prototype (plan dir included, current branch only), ask the user when blocked. Plan docs may be amended with evidence and every amendment is logged in 03_impl.md. Legacy/table-only plans are rejected."
+description: "Phase 2 - execution protocol. Run in a fresh session after planning: take the plan directory (or its 02_plan.md) as argument, gate it as detailed-v2 (optional prototype/review checkpoints), create 03_impl.md there, run developer/reviewer subagent cycles per self-contained task or prototype brief (max 5), pause in USER_REVIEW before commit at checkpoints and resume on the user's verdict, commit once per DONE task or approved prototype (plan dir included, current branch only), ask the user when blocked. Plan docs may be amended with evidence and every amendment is logged in 03_impl.md. Legacy/table-only plans are rejected. Trivial single-edit requests with no plan file: Step 0 direct path at the top of this skill (no subagents, self-verified, committed by the orchestrator)."
 disable-model-invocation: true
 ---
 
@@ -16,13 +16,33 @@ You run in a fresh session. Your state is a plan DIRECTORY: `.agents/plans/<YYYY
 
 Do not re-plan from scratch; the plan docs are the source of truth. You never edit `00_task.md` or `01_research.md`. You MAY amend `02_plan.md` / `02_T<n>_<slug>.md` / `02_proto_<slug>.md` with evidence (a fact that is missing from, or contradicts, the code), and every amendment is logged in `03_impl.md` `## Plan amendments`.
 
+## Step 0 — trivial direct path (no plan file; check this FIRST)
+
+Before locating or gating any plan, classify the request. **Step 0 takes precedence** over the locating/gate steps, dispatch steps, commit rules, and state rules below, which apply to the planned path only.
+
+A request qualifies ONLY if **all** of these hold. If any fails, or there is any doubt, it is NOT trivial: do not edit, make no exception, and fall through to the steps below (which redirect non-trivial free text to `/research`):
+
+- The argument is free text (or there is no argument and no planned directory exists) — NOT a plan directory, its `02_plan.md`, or a document inside a plan directory. If a plan directory was passed, or a single planned directory exists for an empty argument, this path never applies: planned tasks always run developer -> reviewer, however small they are.
+- Exactly one existing file, one localized hunk; the target and the change are unambiguous from the request itself (no scout/research needed to find them).
+- No file creation/deletion/rename; no public signature/interface, schema/data, dependency, build-config, or auth/security change.
+- One obvious success check exists that you can run yourself.
+
+If it qualifies, do it directly — **no developer/reviewer/scout subagents, no plan documents, no `03_impl.md`**:
+
+1. Say one line first: `Trivial direct (Step 0): <file> — <edit>; check: <command>`.
+2. VCS: if this is not a git repo, edit + verify and report that no commit was made. If the target file itself already has uncommitted changes, ASK THE USER first — never sweep foreign changes into your commit. (Dirt elsewhere is safe: you stage only the one target path.)
+3. Read the file and make the single edit. Never expand scope mid-edit.
+4. Run the success check. Iterate only within the same single edit. If the check fails, or fixing it needs anything beyond the trivial scope, STOP: leave the change uncommitted, tell the user, and suggest the `/research` path. Never commit a failing change.
+5. On pass, COMMIT (self-check passed is the gate here — there is no reviewer): stage exactly the one target path (`git add -- <path>`; never `-A`/`-a`/`--amend`, current branch only), with a message following the project's own convention that conveys the edit and the check command + result.
+6. Report: the classification line, file edited, check command -> result, commit sha (or none), and explicitly that no reviewer ran.
+
 Locating and checking the plan (the argument is a plan directory or a document inside it):
 1. If the user passed a plan directory, use it. If they passed `02_plan.md` (or another document inside a plan directory), resolve to that directory.
 2. If no argument was passed: list `.agents/plans/*/` and use the single directory that has `02_plan.md`; if several, ask the user which plan to run and wait. If there is none but a research directory exists (`00_task.md` + `01_research.md` only), tell the user to run `/plan` first; if there is none at all, tell them to run `/research` first. Stop.
 3. A directory without `02_plan.md` is not implementable: STOP and tell the user to run `/plan` first. Plans live only under `.agents/plans/`; do not accept or normalize plan files from arbitrary paths.
 4. Format gate (detailed-v2 only): `00_task.md` and `01_research.md` must exist; `02_plan.md` MUST contain a `Plan format: detailed-v2` line and a `## Task index` section; every index row's task link MUST resolve to an existing `02_T<n>_<slug>.md`; every task file MUST contain a `Plan:` pointer to `02_plan.md`; the task index and the task files MUST be 1:1. `02_proto_<slug>.md` files are NOT tasks and are exempt from the task-index 1:1 check: if `## Checkpoints` exists, every `kind: prototype` row MUST link an existing `02_proto_<slug>.md` whose frontmatter has `type: plan-prototype`, whose `id:` matches the row id, whose `Runs before` agrees with the row's `position`, which carries a `Plan:` pointer, and which contains a `User test script` and `Post-review options`; every `02_proto_<slug>.md` MUST be referenced by exactly one prototype checkpoint row. A prototype row's `position` MUST be `first` or `before T<n>`; a `kind: review` row MUST reference an existing task id with `position` `after T<n>` matching that id. If anything is absent or diverges, STOP and tell the user exactly: "This plan is not a complete detailed-v2 plan (00_task.md + 01_research.md + 02_plan.md + 02_T<n>_<slug>.md, plus any 02_proto_<slug>.md referenced by ## Checkpoints). Re-run `/plan` with the new plan skill; this implement skill does not parse legacy or table-only plans." Do not attempt a legacy fallback, do not partially parse the file, and do not synthesize a task or prototype.
 5. `03_impl.md` next to the plan docs: you create it (no earlier phase does). Reuse it if it already exists (resumed run), otherwise write it fresh (template below), seeding the Item state table from `02_plan.md`'s task index and prototype checkpoints.
-6. All writing goes to `03_impl.md` and, for logged amendments, to the `02_*.md` plan docs. `00_task.md` and `01_research.md` are never edited.
+6. All writing on the planned path goes to `03_impl.md` and, for logged amendments, to the `02_*.md` plan docs (Step 0 above is the sole exception). `00_task.md` and `01_research.md` are never edited.
 
 Seeding the Item state table:
 - Parse the `## Task index` table in `02_plan.md`; the FIRST column is the task id and the title cell links the task file. Ignore headings inside fenced code blocks.
@@ -138,9 +158,7 @@ State rules:
 
 Run this only on the user's explicit yes to the offer above, at a point where the implementation is considered successfully finished. On no/deferred, record that and stop - do not reflect. Candidates come from `## Findings log (implementation)` plus the amendments, decisions, and user verdicts already in `03_impl.md`. Suggest only with STRONG evidence - at least one of: repeated occurrence, a costly failure or rework, an explicit user correction or preference, documentation contradicted by the code/evidence, or a pattern proved by a passing check and reviewer approval. Weak, one-off, or mechanical observations are not suggested; if nothing meets the bar, say so ("no persistence candidates meet the strong-evidence bar"), record it, and stop. Targets:
 
-- **Workflow itself** (this workflow's skills, agents, prompts, or README): report only - give the user the exact suggested patch text or issue text to apply in the workflow repo. Never edit workflow files yourself; your permissions deny writes outside `.agents/plans/**`.
+- **Workflow itself** (this workflow's skills, agents, prompts, or README): report only - give the user the exact suggested patch text or issue text to apply in the workflow repo. Never edit workflow files for a persistence suggestion yourself. (This is a prompt-level rule in both harnesses — no permission enforces it.)
 - **Project skill or `AGENTS.md`**: only on the user's explicit acceptance of that specific suggestion, add a normal follow-up task via the amendment path (new `02_T<n>_<slug>.md` + index row + item-state row, logged in `## Plan amendments`) and run it like any task. Its completion returns to an all-DONE final report, offer included.
 
 A suggestion the user declines is recorded in `## Decision log (implementation)` and is not re-proposed later unless new evidence changes the case (cite the new evidence); the two-sentence offer itself still repeats at every all-DONE final report. Never create a task, or edit a skill or `AGENTS.md`, for a suggestion the user has not explicitly accepted.
-
-Trivial single-edit tasks with no plan file: do them directly, no team.
