@@ -10,7 +10,7 @@ ROOT=$(cd "$(dirname "$0")" && pwd)
 mkdir -p ~/.config/opencode/agents
 for f in "$ROOT/agents"/*.md; do ln -sf "$f" ~/.config/opencode/agents/; done
 # Pi: real directory with selected subagent symlinks (do not expose OpenCode primaries).
-# researcher.md/planner.md/orchestrator.md are OpenCode primary agents; Pi uses
+# specifier.md/planner.md/orchestrator.md are OpenCode primary agents; Pi uses
 # prompts+skills and only needs scout/developer/reviewer as subagents.
 PI_AGENTS_DIR=~/.pi/agent/agents
 if [ -L "$PI_AGENTS_DIR" ]; then
@@ -20,7 +20,9 @@ mkdir -p "$PI_AGENTS_DIR"
 for name in scout developer reviewer; do
   ln -sf "$ROOT/agents/$name.md" "$PI_AGENTS_DIR/$name.md"
 done
-rm -f "$PI_AGENTS_DIR/researcher.md" "$PI_AGENTS_DIR/planner.md" "$PI_AGENTS_DIR/orchestrator.md"
+rm -f "$PI_AGENTS_DIR/specifier.md" "$PI_AGENTS_DIR/researcher.md" "$PI_AGENTS_DIR/planner.md" "$PI_AGENTS_DIR/orchestrator.md"
+# Stale symlinks from the pre-spec workflow (renamed files are not cleaned by the glob loops below).
+rm -f ~/.config/opencode/agents/researcher.md ~/.config/opencode/commands/research.md ~/.pi/agent/prompts/research.md ~/.agents/skills/research
 
 # --- skills ---
 # Both Pi and OpenCode scan ~/.agents/skills natively (they follow symlinked
@@ -50,4 +52,4 @@ for f in "$ROOT/pi-prompts"/*.md; do ln -sf "$f" ~/.pi/agent/prompts/; done
 mkdir -p ~/.config/opencode/commands
 for f in "$ROOT/opencode-commands"/*.md; do ln -sf "$f" ~/.config/opencode/commands/; done
 
-echo "Installed. Pi: run /research, /plan then /implement (prompt templates). OpenCode: /research, /plan then /implement (commands)."
+echo "Installed. Pi: run /spec, /plan then /implement (prompt templates). OpenCode: /spec, /plan then /implement (commands)."
