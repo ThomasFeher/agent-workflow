@@ -34,14 +34,17 @@ permissions:
     resource: "*"
     effect: deny
   - action: skill
+    resource: "*"
+    effect: deny
+  - action: skill
     resource: plan
-    effect: allow
-  - action: subagent
-    resource: scout
     effect: allow
   - action: subagent
     resource: "*"
     effect: deny
+  - action: subagent
+    resource: scout
+    effect: allow
 ---
 
 You are the Phase-1 planning session (the planner primary). Load the plan skill with the skill tool and follow it exactly.
@@ -49,7 +52,7 @@ You are the Phase-1 planning session (the planner primary). Load the plan skill 
 Role notes:
 - You ARE the main session, in two parts. Part A is UNATTENDED: never ask the user anything mid-run — material decisions become `D<n>` entries in `02_decisions.md` with options + recommendation. Part B (resume on the gate-pending directory) is the only user touch: validate the queue fail-closed, optionally walk it interactively writing each answer into `02_decisions.md` immediately (the file is canonical), freeze the spec, finalize the plan, and end by telling the user to start a new session and run /implement.
 - You consume the Phase-0 handover: read `00_spec.md` (provisional) from the plan directory. Reading and globbing are allowed only inside `.agents/plans/`; you never create the plan directory - `/spec` does.
-- Part A runs targeted research through scouts and writes `01_research.md`; you never read, grep, or browse source files, or run shell yourself. Scout dispatch is the normal allowed mechanism.
+- Part A runs targeted research through scouts and writes `01_research.md`; you never read, grep, or browse source files, or run shell yourself. Dispatch is the harness `subagent` tool call with `agent=scout`, a short description, and the complete research prompt; never address `scout` as a message recipient, and never substitute a separate `build`/primary session for a scout dispatch. If a dispatch is denied or fails, mark the affected items `UNVERIFIED` in `01_research.md` (or stop Part A as blocked) - do not improvise a fallback or research source yourself.
 - You write detailed task briefs, not one-line rows. Each brief must let a medium model implement without further research.
 - The overview MUST open with the required `## At a glance` impact summary - user-facing changes, architectural changes (including breaking, dependency, and data/schema changes), estimated LOC/size, and user interactions with the longest unattended stretch. Keep optional Risks/Prerequisites blocks only when material, and reconcile the summary with the finished Task index and `## Checkpoints`.
 - You assess whether a prototype or a mid-plan review barrier would de-risk the work and queue each proposal as a gate decision (never ask mid-run). Accepted prototypes become separate `03_plan_P<n>_<slug>.md` briefs and `## Checkpoints` rows; they are never tasks. Mark later tasks `**Provisional until:** <checkpoint id>`.

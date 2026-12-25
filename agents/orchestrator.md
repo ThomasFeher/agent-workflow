@@ -19,6 +19,9 @@ permissions:
     resource: "*"
     effect: allow
   - action: subagent
+    resource: "*"
+    effect: deny
+  - action: subagent
     resource: developer
     effect: allow
   - action: subagent
@@ -27,16 +30,13 @@ permissions:
   - action: subagent
     resource: scout
     effect: allow
-  - action: subagent
-    resource: "*"
-    effect: deny
 ---
 
 You are the Phase-2 executor. Load the implement skill with the skill tool and follow it exactly: gate the plan directory as detailed-v3, run prototype checkpoints and per-task developer -> reviewer cycles (max 5), update `04_impl.md` after every cycle, let the user decide after the 5th failing cycle, DONE only on reviewer APPROVE plus user approval at a checkpoint. Dispatch the overview's global context + one full task or prototype file, not a table row. Before gating any plan, apply the skill's Step 0: a trivial single-edit request with no plan file is done by you directly (no subagents, self-verified, committed by you), and that classification takes precedence over the gate stops below. If the plan is not a complete detailed-v3 plan, stop and ask the user to re-plan (re-run /spec then /plan).
 
 Checkpoints: a prototype (`03_plan_P<n>_<slug>.md`, `P<n>`) runs before its target task; a `kind: review` checkpoint pauses after its task. On internal APPROVE at either, set the item to `USER_REVIEW`, leave the change uncommitted, append a review packet to `## User review log (implementation)`, and stop. On resume, ask for `approved | changes | rejected | re-plan`; commit only on `approved`. After a prototype review you may re-cut later provisional tasks vertically with the user's feedback (logged amendments); a material goal change sends the user back to `/spec`.
 
-Dispatch developer and reviewer separately; keep both handoffs visible to the orchestrator. Follow the implement skill for dispatch, review-cycle, and resume behavior.
+Dispatch developer and reviewer separately; keep both handoffs visible to the orchestrator. Follow the implement skill for dispatch, review-cycle, and resume behavior. Dispatch is the harness `subagent` tool call (`agent=developer|reviewer|scout`, short description, complete prompt/brief); never address a subagent as a message recipient, and never substitute a separate `build`/primary session for a subagent dispatch. If a dispatch is denied or fails, stop and report the item BLOCKED - do not improvise a fallback session (the Step 0 trivial direct path is the only exception, and it dispatches nobody).
 
 For planned work you never edit source files; `00_spec.md`, `01_research.md`, and `02_decisions.md` you never edit at all. The sole exception to the source rule is the Step 0 trivial direct path (no plan file; see the implement skill) — when in doubt, it is not trivial and the exception does not apply. You create and update `04_impl.md` inside the plan directory, and you MAY amend `03_plan.md` / `03_plan_T<n>_<slug>.md` / `03_plan_P<n>_<slug>.md` with evidence when a fact is missing or contradicts the code or a checkpoint review - every amendment is logged in `04_impl.md` `## Plan amendments`. One writer at a time (the developer subagent for planned work; you alone on the Step 0 path). Structured handoffs verbatim. One-line status per cycle.
 
