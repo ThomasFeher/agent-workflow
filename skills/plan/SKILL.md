@@ -48,16 +48,16 @@ Build the draft plan yourself (you are the planning brain): decompose by deliver
 
 **Autonomy envelope: empty.** You make NO material decision on the user's behalf and you ask nothing mid-run. Every decision that is not a cited fact goes into `02_decisions.md` as a `D<n>` entry: spec amendments forced by research, design forks, scope inclusions/exclusions, checkpoint (prototype/review-barrier) proposals, dependency/breaking-change choices, UX/taste calls — each with options, your recommendation + rationale, and the spec sections/tasks it affects. Draft task briefs may be written completely, but any task whose content depends on an open `D<n>` is marked `**Provisional until:** D<n>` (or checkpoint id once proposed) and is NOT implementable until the gate resolves it. Purely mechanical draft mechanics (file layout, ordering of already-decided material, transcribing cited facts) are yours; the moment a choice between real alternatives appears, it is a queue entry.
 
-Assess checkpoints BEFORE writing the final draft shapes (see "Checkpoint assessment" below): decide whether a prototype or a mid-plan review barrier would prevent wasted implementation. Do NOT ask the user now — each useful checkpoint becomes a queue entry (accept/reject/modify) with what would be tested, the rough cost, and which later tasks it makes provisional. Write proposed prototype briefs as draft `03_plan_P<n>_<slug>.md` files; they become real only if the gate accepts them (rejected drafts are deleted at finalize). Plans without accepted checkpoints behave exactly as before.
+Assess checkpoints BEFORE writing the final draft shapes (see "Checkpoint assessment" below): decide whether a prototype or a mid-plan review barrier would prevent wasted implementation. Do NOT ask the user now — each useful checkpoint becomes a queue entry (accept/reject/modify) with what would be tested, the rough cost, and which later tasks it makes provisional. Write proposed prototype briefs as draft `03_plan_P<n>_<slug>.md` files; they become real only if the gate accepts them (rejected drafts are deleted at finalize). Plans without accepted checkpoints have a `## Timeline` of task rows only.
 
 Write the draft as MULTIPLE files in the existing directory:
 - `01_research.md` - Part A1 output.
 - `02_decisions.md` - the gate queue (template below): write it first with `status: drafting`, flip to `status: awaiting-user` only when the whole draft is persisted (this marker is what makes an interrupted Part A resumable as Part A, not mistaken for the gate).
-- `03_plan.md` - DRAFT overview: pointers, the required `## At a glance` impact summary, global context, task index, optional `## Checkpoints` (proposed), planning findings log, a DRAFT decision log referencing `D<n>` entries (finalized at the gate), coverage check, and `## Handoff` `Status: blocked` / `Next: ./02_decisions.md (gate)`.
+- `03_plan.md` - DRAFT overview: pointers, the required `## At a glance` impact summary, global context, the `## Timeline` (task rows plus proposed prototype/review rows, interleaved in execution order), planning findings log, a DRAFT decision log referencing `D<n>` entries (finalized at the gate), coverage check, and `## Handoff` `Status: blocked` / `Next: ./02_decisions.md (gate)`.
 - one `03_plan_T<n>_<slug>.md` per task - draft self-contained task brief.
 - optional draft `03_plan_P<n>_<slug>.md` per proposed prototype.
 
-Write with as many small writes/tool calls as you need: overview skeleton first (starting with `## At a glance`), then one task or prototype file at a time, then the final index/checkpoint/log pass. End with a reconciliation pass that makes the At-a-glance size numbers and interaction schedule agree with the completed Task index and draft `## Checkpoints`. Do NOT try to write the whole plan in a single tool call.
+Write with as many small writes/tool calls as you need: overview skeleton first (starting with `## At a glance`), then one task or prototype file at a time, then the final timeline/log pass. End with a reconciliation pass that makes the At-a-glance size numbers, task count, and interaction schedule agree with the completed `## Timeline` (its task+prototype rows for sizes/counts, its checkpoint rows for the schedule). Do NOT try to write the whole plan in a single tool call.
 
 End Part A: flip `02_decisions.md` to `status: awaiting-user`, persist everything, then STOP at the gate. Tell the user, briefly: the draft is ready, how many decisions are queued (grouped), and how to answer — edit `02_decisions.md` and re-run `/plan <dir>`, or re-run `/plan <dir>` now and walk the queue interactively. Do not paste the whole packet into the chat. Do not create `04_impl.md`, do not implement anything.
 
@@ -69,7 +69,7 @@ Run when re-invoked on a gate-pending directory. Read `00_spec.md`, `01_research
 2. **Interactive walkthrough (hybrid).** If the user is present at resume, you MAY offer to walk the queue in-session: present the At-a-glance summary, the queue index, then one decision at a time (question, context, options, recommendation). Each answer is written into `02_decisions.md` verbatim/immediately — the file is canonical; on any conflict between chat and file, the file wins and you say so. The user may also just edit the file offline between runs; both paths converge on the same validation.
 3. **Close factual gaps from answers.** If an answer introduces a fact you lack, dispatch scouts (unattended, here in Part B) and amend research/draft accordingly. If satisfying an answer creates a NEW material decision, append it as a new `D<n>` and loop to step 1 — interactively in the same sitting if the user is present, otherwise persist and stop at the gate again. The loop ends only with an empty queue.
 4. **Freeze the spec.** Apply accepted spec amendments to `00_spec.md`: set `status: frozen`, add/complete `## Gate amendments` (one line per affecting `D<n>`: what changed, per the queue), resolving the open assumptions the research settled (keep genuinely-unverified ones marked). The frozen spec is never edited again by any later phase.
-5. **Finalize the plan.** Set `02_decisions.md` `Status: resolved`. Rewrite the draft decision log from the queue (decision, rationale/recommendation, decider=user via D<n>, status JUSTIFIED-from-queue). Keep only gate-accepted checkpoints; delete rejected draft prototype files and their rows; provisional marks that were only pending a `D<n>` are removed (checkpoint-provisional marks remain). Re-run the full self-review below against the FINAL files. End with `03_plan.md` `## Handoff` `Status: ready`, `Next: ./04_impl.md`. Then show the user the At-a-glance impact summary, the task index, the checkpoint table, and a short summary, tell them to read the task/prototype files at their exact paths, and tell them: **start a new session and run the implement skill** (`/skill:implement` / `/implement`) with the plan directory. Do not paste the whole plan into the chat, and do not start implementing here.
+5. **Finalize the plan.** Set `02_decisions.md` `Status: resolved`. Rewrite the draft decision log from the queue (decision, rationale/recommendation, decider=user via D<n>, status JUSTIFIED-from-queue). Keep only gate-accepted checkpoints; delete rejected draft prototype files and their rows; provisional marks that were only pending a `D<n>` are removed (checkpoint-provisional marks remain). Re-run the full self-review below against the FINAL files. End with `03_plan.md` `## Handoff` `Status: ready`, `Next: ./04_impl.md`. Then show the user the At-a-glance impact summary, the Timeline, the Decision log, and a short summary, tell them to read the task/prototype files at their exact paths, and tell them: **start a new session and run the implement skill** (`/skill:implement` / `/implement`) with the plan directory. Do not paste the whole plan into the chat, and do not start implementing here.
 
 ## Task right-sizing
 
@@ -102,7 +102,7 @@ Propose a **prototype** (`03_plan_P<n>_<slug>.md`, id `P<n>`) when at least one 
 - a large downstream investment depends on a design choice the user should see first;
 - several vertical cuts are plausible and a first crosscut would reveal the right one.
 
-Propose a **review barrier** (`kind: review` in `## Checkpoints`) without a prototype when at least one is true:
+Propose a **review barrier** (`kind: review`, id `R<n>`, in `## Timeline`) without a prototype when at least one is true:
 - a user-facing milestone is complete and the user's taste/feedback should shape the next tasks;
 - the next step is a risky, wide, or hard-to-reverse refactor;
 - the next work can be parallelized or cut vertically only after the user sees the current state;
@@ -110,24 +110,24 @@ Propose a **review barrier** (`kind: review` in `## Checkpoints`) without a prot
 
 Do not propose checkpoints for mechanical, well-specified, or trivial work; when none are queued, the draft decision log records a JUSTIFIED "no checkpoints" rationale for the user to ratify at the gate. A checkpoint queue entry states what the user would test, the rough cost, and which later tasks would become provisional.
 
-Each accepted checkpoint gets a row in `## Checkpoints`:
-- `kind: prototype` - `ref` links exactly one `03_plan_P<n>_<slug>.md`; `position` is `first` or `before T<n>`; the prototype always ends in a user review barrier.
-- `kind: review` - `ref` is an existing task id; `position` is `after T<n>`; execution pauses after that task's internal review, before commit.
+Each accepted checkpoint gets a row in `## Timeline`, interleaved with the task rows in execution order (row order IS the schedule; there is no separate position column):
+- `kind: prototype` (`P<n>`) - the title cell links exactly one `03_plan_P<n>_<slug>.md`; the row sits immediately before its target task (`Runs before: first` when it precedes T1, else `before T<n>` for the next task row below it); the prototype always ends in a user review barrier.
+- `kind: review` (`R<n>`) - plain title, no file/link; the row sits immediately after its anchored task row with `depends on` naming that task; execution pauses after that task's internal review, before commit. A review row is never dispatched and gets no brief of its own.
 
-Prototype budget: use the same context/files/brief budget as a task. A prototype must run and be testable, but it is deliberately rough (throwaway or hardenable) and is not production hardening. Prototype docs are never listed in `## Task index`; the `## Checkpoints` table is the only schedule. The `affects` cell names only tasks after the checkpoint (use explicit ids or `T<n+1>..TN`), never the checkpoint's own task.
+Prototype budget: use the same context/files/brief budget as a task. A prototype must run and be testable, but it is deliberately rough (throwaway or hardenable) and is not production hardening. Prototypes appear in the Timeline only as `kind: prototype` rows and never count as tasks; the Timeline is the only schedule and the only place a checkpoint is declared. A checkpoint row's `notes` cell names only the tasks after the checkpoint that it makes provisional (use explicit ids or `T<n+1>..TN`), never the checkpoint's own anchored task.
 
 After a checkpoint, the orchestrator may re-cut provisional tasks vertically with the user's feedback (logged amendments). If the goal changes materially, that is a new `/spec`, not a checkpoint fix.
 
 ## Required impact summary (At a glance)
 
-Every FINAL `03_plan.md` opens with a mandated `## At a glance` section, placed immediately after the `Plan format:` line and BEFORE `## Context`, so the user sees the plan's impact before any detail. It summarizes the plan; it never substitutes for the task briefs or the `## Checkpoints` table, and it is reconciled against them before the plan is settled.
+Every FINAL `03_plan.md` opens with a mandated `## At a glance` section, placed immediately after the `Plan format:` line and BEFORE `## Context`, so the user sees the plan's impact before any detail. It summarizes the plan; it never substitutes for the task briefs or the `## Timeline`, and it is reconciled against the Timeline before the plan is settled.
 
 Four blocks are ALWAYS present, in this order, and never blank, `TBD`, or a placeholder:
 
 - **User-facing changes** - plain language a non-implementer understands: what the user will see, the exact entry point (command, flag, route, screen), the before -> after behavior, and the observable result. List every user-visible change; when there is none, write `None - <why the change is internal only>`.
 - **Architectural changes** - modules/files and their boundaries, interfaces/signatures, and data flow. This block also covers structural and compatibility change: breaking or backward-incompatible changes, dependency additions/removals/version bumps, and schema/data/format migrations. When there is none, write `None`.
-- **Estimated size** - changed production LOC as a range with a confidence note (`~<low>-<high> LOC, <confidence>`), files touched, and task count. It must agree with the Task index's per-task sizes; reconcile the two before settling.
-- **User interactions** - every pause where the user must act: accepted checkpoint ids and positions, or `None - fully unattended`. Always state the **longest unattended stretch** (task range plus rough LOC) so the user can judge how long the implementation runs before they are needed.
+- **Estimated size** - changed production LOC as a range with a confidence note (`~<low>-<high> LOC, <confidence>`), files touched, and task count. It must agree with the Timeline's per-row sizes (task and prototype rows; review rows carry no size) and its task count (task rows only); reconcile before settling.
+- **User interactions** - every pause where the user must act: accepted checkpoint ids and where they sit in the Timeline (`P<n>` before its task, `R<n>` after its task), or `None - fully unattended`. Always state the **longest unattended stretch** (the longest run of task rows between checkpoint rows in the Timeline, plus rough LOC) so the user can judge how long the implementation runs before they are needed.
 
 Two blocks are OPTIONAL - include each when it would prevent a surprise, omit it otherwise:
 
@@ -137,7 +137,7 @@ Two blocks are OPTIONAL - include each when it would prevent a surprise, omit it
 Rules:
 - The user-facing text must be understood without reading code or the task files; no internal jargon.
 - "None" is valid only with a reason where the block asks for one.
-- The At-a-glance is derived from the FINISHED plan: after editing the Task index or `## Checkpoints`, re-check its numbers and schedule.
+- The At-a-glance is derived from the FINISHED plan: after editing the `## Timeline`, re-check its numbers and schedule.
 - Keep it short: a handful of bullets per block, not a duplicate of the plan.
 
 ## Templates
@@ -215,7 +215,7 @@ Research: [01_research.md](./01_research.md) · Decisions: [02_decisions.md](./0
 # Plan
 Date: YYYY-MM-DD
 Goal: <one line>
-Plan format: detailed-v3
+Plan format: detailed-v4
 Plan status: draft (awaiting decisions gate) | ready
 
 ## At a glance
@@ -227,10 +227,10 @@ Plan status: draft (awaiting decisions gate) | ready
 - <modules/files, interfaces/signatures, data flow; include breaking changes, dependency changes, and schema/data/format migrations here; or "None">
 
 **Estimated size**
-- ~<low>-<high> production LOC (<confidence>), <F> files, <T> tasks; per-task detail in the Task index
+- ~<low>-<high> production LOC (<confidence>), <F> files, <T> tasks; per-row detail in the Timeline
 
 **User interactions**
-- <None - fully unattended | P<n> before T<n>, B<n> after T<n>; longest unattended stretch T<a>..T<b> (~<N> LOC)>
+- <None - fully unattended | P<n> before T<n>, R<n> after T<n>; longest unattended stretch T<a>..T<b> (~<N> LOC)>
 
 ## Context (applies to every task)
 - Goal / success shape: <what success looks like for the whole plan>
@@ -241,17 +241,14 @@ Plan status: draft (awaiting decisions gate) | ready
 - Global decisions: <decision IDs and one-line statements that bind all tasks>
 - Definitions: <task / brief / budget and any domain terms>
 
-## Task index
-| id | title | depends on | files | success check | size |
-|----|-------|------------|-------|---------------|------|
-| T1 | [T1 - <title>](./03_plan_T1_<slug>.md) | - | <exact paths> | <command/observable> | <files / lines / brief tokens> |
-
-## Checkpoints
-<omit this section entirely when there are no accepted checkpoints; otherwise one row per prototype/review barrier>
-| id | kind | ref | position | user test | affects | decision |
-|----|------|-----|----------|-----------|---------|----------|
-| P1 | prototype | [P1 - <title>](./03_plan_P1_<slug>.md) | before T1 | <exact commands + observable> | <affected task ids> provisional | <decision #> |
-| B1 | review | T<n> | after T<n> | <what to inspect/test> | <later task ids> provisional | <decision #> |
+## Timeline
+<one row per task, prototype, and review barrier, in execution order; when there are no accepted checkpoints only task rows appear>
+| id | kind | title | depends on | files | success check / user test | size | notes |
+|----|------|-------|------------|-------|---------------------------|------|-------|
+| P1 | prototype | [P1 - <title>](./03_plan_P1_<slug>.md) | - | <exact paths> | user test: <exact commands + observable> | <files / lines / brief tokens> | <decision #>; makes <affected task ids> provisional |
+| T1 | task | [T1 - <title>](./03_plan_T1_<slug>.md) | P1 | <exact paths> | <command/observable> | <files / lines / brief tokens> | Provisional until: P1 |
+| R1 | review | User review barrier - <what to inspect/test> | T1 | - | user test: <what to inspect/test> | - | <decision #>; makes <later task ids> provisional |
+| T2 | task | [T2 - <title>](./03_plan_T2_<slug>.md) | T1 | <exact paths> | <command/observable> | <files / lines / brief tokens> | - |
 
 ## Findings log (planning)
 - [scout] fact - source (file:line / URL)
@@ -270,7 +267,7 @@ Status: blocked | ready
 Next: ./04_impl.md
 ```
 
-Every task is a SEPARATE file `03_plan_T<n>_<slug>.md` and every accepted prototype is a SEPARATE file `03_plan_P<n>_<slug>.md` (the `03_plan` prefix keeps `03_plan.md` itself first in sorted listings: `.` sorts before `_`); the overview never contains the briefs. The index title cell links the task file; the checkpoint `ref` links the prototype file; every task/prototype file links back to `03_plan.md` (minimal OKF: relative Markdown links).
+Every task is a SEPARATE file `03_plan_T<n>_<slug>.md` and every accepted prototype is a SEPARATE file `03_plan_P<n>_<slug>.md` (the `03_plan` prefix keeps `03_plan.md` itself first in sorted listings: `.` sorts before `_`); the overview never contains the briefs. The Timeline title cell links the task or prototype file (a `kind: review` row has no file and no link); every task/prototype file links back to `03_plan.md` (minimal OKF: relative Markdown links).
 
 `03_plan_T<n>_<slug>.md` (one per task):
 
@@ -284,7 +281,7 @@ Plan: [03_plan.md](./03_plan.md)
 # T1 - <title>
 
 **Depends on:** <id or ->
-**Provisional until:** <checkpoint id (P<n>/B<n>) or ->  (drafts also: open D<n>)
+**Provisional until:** <checkpoint id (P<n>/R<n>) or ->  (drafts also: open D<n>)
 **Size:** <why this is within budget>
 **Why:** <what deliverable this is and why it exists>
 **Current state (verified):** <exact facts with file:line or URL; mark unconfirmed as UNVERIFIED>
@@ -311,7 +308,7 @@ Plan: [03_plan.md](./03_plan.md)
 **References:** <optional: exact sources, file:line or URL>
 ```
 
-`03_plan_P<n>_<slug>.md` (one per accepted prototype; never in the Task index):
+`03_plan_P<n>_<slug>.md` (one per accepted prototype; in the Timeline only as a `kind: prototype` row, never as a task):
 
 ```markdown
 ---
@@ -355,10 +352,10 @@ Plan: [03_plan.md](./03_plan.md)
 - `Tests / acceptance criteria` names each test and its exact assertions/expected values. With no test framework, name the exact command/observable and expected output; do not invent one.
 - If docs must change in the same task (for example, a format change), include them in `Files` and the acceptance criteria.
 - The implementer should not need to read the Findings/Decision logs to do the work.
-- Every task file starts with `Plan: [03_plan.md](./03_plan.md)` and uses one `# <id>` heading; the overview index is the only task list.
-- Prototype docs follow the same self-containment rule and start with the same `Plan:` pointer. A prototype is never a task: do not put it in `## Task index`; link it from exactly one prototype checkpoint row.
+- Every task file starts with `Plan: [03_plan.md](./03_plan.md)` and uses one `# <id>` heading; the overview `## Timeline` is the only task/prototype list.
+- Prototype docs follow the same self-containment rule and start with the same `Plan:` pointer. A prototype is never a task: it appears in the Timeline only as its one `kind: prototype` row, whose title cell links it.
 - Tasks expected to change after a checkpoint carry `**Provisional until:** <checkpoint id>`; tasks depending on an open gate decision carry the `D<n>` there in the draft (removed at finalize once answered). The brief is still complete and implementable as a fallback shape.
-- `## Checkpoints` is the only schedule and the only place a review barrier is declared; task files do not duplicate barrier flags.
+- `## Timeline` is the only schedule and the only place a review barrier (`kind: review`, `R<n>`) is declared; task files do not duplicate barrier flags.
 
 ## Self-review before handoff
 
@@ -368,15 +365,15 @@ Do not declare the plan settled until every line passes:
 - Size: every task passes the budget, or has a written `D<n>` queue entry explaining why it cannot be split.
 - Gate: `02_decisions.md` has no open/ambiguous entry; spec amendments from answers are applied and the spec is frozen; every `D<n>` appears in the final Decision log; no draft file remains provisional on a decision.
 - At a glance: `03_plan.md` opens with `## At a glance` right after the `Plan status:` line; all four required blocks are present, specific, and placeholder-free; the user-facing block is plain language with an observable entry point or an explicit `None - <why>`; the architectural block covers breaking changes, dependency changes, and data/schema/format changes when they exist; optional Risks/Prerequisites blocks appear only when material.
-- At-a-glance consistency: the estimated LOC range and task count agree with the Task index; the user interactions agree with `## Checkpoints` (or say `None - fully unattended` when there are none); the longest unattended stretch resolves to real task ids.
+- At-a-glance consistency: the estimated LOC range and task count agree with the Timeline's task/prototype rows; the user interactions agree with the Timeline's checkpoint rows (or say `None - fully unattended` when there are none); the longest unattended stretch is a real run of task rows between checkpoint rows in the Timeline.
 - Self-containment: every task has current state, already-done notes, exact files, interfaces, implementation steps, pinned decisions, edge cases, tests, success check, review focus, and out-of-scope.
 - Specificity: a medium model could implement it from the brief without a clarifying question.
 - Interface consistency: every `Produces` name/signature matches later `Consumes` entries; no undefined symbols.
 - Dependency order: no cycles; every dependency is earlier.
 - Decision trace: every decision that binds a task appears in its `Pinned decisions` or in the global context.
 - No placeholders; no "see Findings log"; no unmarked guesses.
-- Index/task-file parity: every index row has exactly one `03_plan_T<n>_<slug>.md` and vice versa, and the link resolves.
-- Checkpoint/prototype parity: every prototype checkpoint row links exactly one `03_plan_P<n>_<slug>.md` and vice versa; every review-barrier row references an existing task; every `position` (`first`, `before T<n>`, `after T<n>`) resolves; no ordering cycles.
+- Timeline/task-file parity: every `kind: task` row has exactly one `03_plan_T<n>_<slug>.md` and vice versa, and the link resolves with matching ids; every `kind: prototype` row links exactly one `03_plan_P<n>_<slug>.md` and vice versa; `kind: review` rows link no file.
+- Timeline ordering: row order is execution order; every `depends on` names an earlier Timeline row and there are no ordering cycles; every prototype row's `Runs before` agrees with the next task row below it (`first` when it precedes T1) and no prototype row follows the last task; every review row sits immediately after its anchored task row with `depends on` naming that task.
 - Prototype self-containment: every prototype has a hypothesis/risk, vertical slice, files, interfaces, implementation brief, user test script, success check, review focus, post-review options, and out-of-scope; it always ends in a user barrier.
 - Provisional marking: every task affected by a checkpoint says `**Provisional until:** <checkpoint id>`.
 - Checkpoint decision: the gate answer (or a JUSTIFIED "no checkpoints" decision ratified at the gate) is in the Decision log; no prototype lacks a user review barrier.
@@ -384,6 +381,6 @@ Do not declare the plan settled until every line passes:
 
 ## Settling
 
-The plan is SETTLED when: no open scout requests; `02_decisions.md` is resolved with no open entries; `00_spec.md` is frozen with gate amendments applied; every task has exactly one success check; every task passes the size and self-containment checks; every accepted prototype is self-contained and has a user barrier; the checkpoint table resolves and has no ordering cycles; the Coverage check is complete; the task index and task files match; the checkpoint/prototype links match; and `03_plan.md`'s `## Handoff` says `Status: ready`. Then show the user the At-a-glance impact summary, the task index, the checkpoint table, the Decision log, and a short summary, tell them to read the task/prototype files at their exact paths, and tell them: **start a new session and run the implement skill** (`/skill:implement` / `/implement`) with the plan directory. Do not paste the whole plan into the chat, and do not start implementing here.
+The plan is SETTLED when: no open scout requests; `02_decisions.md` is resolved with no open entries; `00_spec.md` is frozen with gate amendments applied; every task has exactly one success check; every task passes the size and self-containment checks; every accepted prototype is self-contained and has a user barrier; the Timeline resolves and has no ordering cycles; the Coverage check is complete; the Timeline and the task/prototype files match; and `03_plan.md`'s `## Handoff` says `Status: ready`. Then show the user the At-a-glance impact summary, the Timeline, the Decision log, and a short summary, tell them to read the task/prototype files at their exact paths, and tell them: **start a new session and run the implement skill** (`/skill:implement` / `/implement`) with the plan directory. Do not paste the whole plan into the chat, and do not start implementing here.
 
 Rules: the plan is a decision record, not prose; one deliverable per task; every task self-contained and verifiable without reading your reasoning; plans may be amended later by the orchestrator with logged evidence, so do not pretend they are immutable. Part A never asks the user anything and Part B never finalizes with an open queue — the envelope is empty, so anything material is a `D<n>` for the gate. Trivial single-edit tasks skip the ceremony - just say so and offer direct execution in a later session (the implement skill's Step 0 trivial direct path or a default agent session); you cannot execute it yourself in this planning session.
