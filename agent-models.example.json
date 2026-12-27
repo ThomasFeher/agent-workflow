@@ -1,4 +1,5 @@
 {
+  "_note": "Pi per-agent model pins. Copy this file to ~/.agents/agent-models.json (global) or <project>/.pi/agent-models.json (project, wins), replace ONLY the pi model text (format: provider/id, optional :thinking suffix, e.g. anthropic/claude-sonnet-4-5:high), delete agents you don't want to pin (they inherit), then run ./install.sh (global) or ./install.sh --project <dir> (project). Only scout/developer/reviewer are installed in Pi; find IDs with: pi --list-models",
   "scout": { "pi": "provider/model-id:thinking" },
   "developer": { "pi": "provider/model-id" },
   "reviewer": { "pi": "provider/model-id" }
