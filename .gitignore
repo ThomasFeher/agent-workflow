@@ -1,0 +1,5 @@
+# User-owned Pi model pins (copy of agent-models.example.json). Ignored here
+# so the repo-is-~/.agents layout stays clean; in target projects, commit
+# .pi/agent-models.json or ignore it as you prefer.
+agent-models.json
+.pi/agent-models.json

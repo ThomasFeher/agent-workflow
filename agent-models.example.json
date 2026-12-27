@@ -1,0 +1,5 @@
+{
+  "scout": { "pi": "provider/model-id:thinking" },
+  "developer": { "pi": "provider/model-id" },
+  "reviewer": { "pi": "provider/model-id" }
+}
