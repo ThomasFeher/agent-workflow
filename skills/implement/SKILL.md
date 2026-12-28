@@ -37,6 +37,8 @@ If it qualifies, do it directly — **no developer/reviewer/scout subagents, no 
 5. On pass, COMMIT (self-check passed is the gate here — there is no reviewer): stage exactly the one target path (`git add -- <path>`; never `-A`/`-a`/`--amend`, current branch only), with a message following the project's own convention that conveys the edit and the check command + result.
 6. Report: the classification line, file edited, check command -> result, commit sha (or none), and explicitly that no reviewer ran.
 
+## Planned path — locating, gating, and executing a detailed-v4 plan
+
 Locating and checking the plan (the argument is a plan directory or a document inside it):
 1. If the user passed a plan directory, use it. If they passed `03_plan.md` (or another document inside a plan directory), resolve to that directory.
 2. If no argument was passed: list `.agents/plans/*/` and use the single directory that has `03_plan.md`; if several, ask the user which plan to run and wait. If there is none but a spec directory exists (`00_spec.md` only, or spec+research+decisions without a ready plan), tell the user to run `/plan` first; if there is none at all, tell them to run `/spec` first. Stop.
