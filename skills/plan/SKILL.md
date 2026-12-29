@@ -1,6 +1,6 @@
 ---
 name: plan
-description: "Phase 1 - planning protocol, ONE command in two parts. Run in a fresh session after /spec. PART A (unattended drafting, never ask the user): consume 00_spec.md (provisional) + its initial scan, run TARGETED RESEARCH via scout subagents and write 01_research.md (facts only), then draft the plan unattended (03_plan.md with required At-a-glance summary + one 03_plan_T<n>_<slug>.md per task + optional 03_plan_P<n>_<slug>.md prototype briefs); every material decision goes into the canonical gate queue 02_decisions.md with options + recommendation instead of being asked or assumed (autonomy envelope starts EMPTY: hand everything to the user). PART A ends by persisting the draft + queue and STOPPING at the gate. PART B (resume by re-running /plan on the directory): validate 02_decisions.md fail-closed (open/ambiguous = do not finalize), optionally walk the queue interactively writing each answer into the file immediately (file is canonical; offline edits equally valid), freeze 00_spec.md to v1 applying gate amendments, and finalize the plan (no open decisions). Not for trivial one-line edits."
+description: "Phase 1 - planning protocol, ONE command in two parts. Run in a fresh session after /spec. PART A (unattended drafting, never ask the user): consume 00_spec.md (provisional) + its initial scan, run TARGETED RESEARCH via scout subagents and write 01_research.md (facts only), then draft the plan unattended (03_plan.md with required At-a-glance summary + one 03_plan_T<n>_<slug>.md per task + optional 03_plan_P<n>_<slug>.md prototype briefs); every material decision goes into the canonical gate queue 02_decisions.md with options + recommendation instead of being asked or assumed (autonomy envelope starts EMPTY: hand everything to the user). PART A ends by persisting the draft + queue and STOPPING at the gate. PART B (resume by re-running /plan on the directory): validate 02_decisions.md fail-closed (open/ambiguous = do not finalize), optionally walk the queue interactively writing each answer into the file immediately (file is canonical; offline edits equally valid), freeze 00_spec.md to v1 applying gate amendments, classify every resolved D<n>'s durable home (ADR: <slug> | code comment | spec only) writing 05_adr_<slug>.md drafts for ADR-homed decisions, and finalize the plan (no open decisions). Not for trivial one-line edits."
 disable-model-invocation: true
 ---
 
@@ -17,6 +17,7 @@ All documents live in `.agents/plans/<YYYY-MM-DD>_<short-slug>/`:
 - `01_research.md` - targeted research findings (Part A step 1)
 - `02_decisions.md` - the gate queue, then the canonical decision record (Part A step 2, resolved in Part B)
 - `03_plan.md` + `03_plan_T<n>_<slug>.md` (+ optional `03_plan_P<n>_<slug>.md`) - draft in Part A, finalized in Part B
+- `05_adr_<slug>.md` - ADR draft per ADR-homed `D<n>`, written in Part B at the gate (numbering/location is the orchestrator's job at promotion, never yours — you cannot scan `docs/adr/` or run shell, and a draft is NOT a spec-location resolution)
 - `04_impl.md` - implementation state (Phase 2 creates it; never you)
 
 ## Locating the directory and choosing the part
@@ -69,7 +70,10 @@ Run when re-invoked on a gate-pending directory. Read `00_spec.md`, `01_research
 2. **Interactive walkthrough (hybrid).** If the user is present at resume, you MAY offer to walk the queue in-session: present the At-a-glance summary, the queue index, then one decision at a time (question, context, options, recommendation). Each answer is written into `02_decisions.md` verbatim/immediately — the file is canonical; on any conflict between chat and file, the file wins and you say so. The user may also just edit the file offline between runs; both paths converge on the same validation.
 3. **Close factual gaps from answers.** If an answer introduces a fact you lack, dispatch scouts (unattended, here in Part B) and amend research/draft accordingly. If satisfying an answer creates a NEW material decision, append it as a new `D<n>` and loop to step 1 — interactively in the same sitting if the user is present, otherwise persist and stop at the gate again. The loop ends only with an empty queue.
 4. **Freeze the spec.** Apply accepted spec amendments to `00_spec.md`: set `status: frozen`, add/complete `## Gate amendments` (one line per affecting `D<n>`: what changed, per the queue), resolving the open assumptions the research settled (keep genuinely-unverified ones marked). The frozen spec is never edited again by any later phase.
-5. **Finalize the plan.** Set `02_decisions.md` `Status: resolved`. Rewrite the draft decision log from the queue (decision, rationale/recommendation, decider=user via D<n>, status JUSTIFIED-from-queue). Keep only gate-accepted checkpoints; delete rejected draft prototype files and their rows; provisional marks that were only pending a `D<n>` are removed (checkpoint-provisional marks remain). Re-run the full self-review below against the FINAL files. End with `03_plan.md` `## Handoff` `Status: ready`, `Next: ./04_impl.md`. Then show the user the At-a-glance impact summary, the Timeline, the Decision log, and a short summary, tell them to read the task/prototype files at their exact paths, and tell them: **start a new session and run the implement skill** (`/skill:implement` / `/implement`) with the plan directory. Do not paste the whole plan into the chat, and do not start implementing here.
+5. **Finalize the plan.**
+   a. **Classify durable homes.** For every resolved `D<n>`, set its `Durable home:` in `02_decisions.md` to exactly one of `ADR: <slug>` | `code comment` | `spec only` — where the record of that decision durably lives after merge (an ADR file; a normal code comment at the decision site; or nowhere beyond the promoted frozen spec). `ADR:` only when the decision clears the Matt Pocock bar — hard to reverse AND surprising without context AND a real trade-off; all three or it is not an ADR. A `Durable home:` may read `TBD` in the Part A draft; by the end of Part B every entry carries a real home.
+   b. **Write ADR drafts.** For each `ADR: <slug>` home, write `05_adr_<slug>.md` in the plan directory (template below; its `source: D<n>` names the decision). Numbering and final location are the orchestrator's job at promotion — your draft fixes only the slug and body. One draft per ADR-homed decision, none for `code comment` / `spec only` homes.
+   c. **Record homes everywhere they bind.** Rewrite the draft decision log in `03_plan.md` from the queue (decision, durable home, rationale/recommendation, decider=user via D<n>, status JUSTIFIED-from-queue); show each task's pinned decisions and the overview's global decisions with their home ref (e.g. `(ADR: <slug>)`, `(code comment)`, `(spec only)`). Set `02_decisions.md` `Status: resolved`. Keep only gate-accepted checkpoints; delete rejected draft prototype files and their rows; provisional marks that were only pending a `D<n>` are removed (checkpoint-provisional marks remain). Re-run the full self-review below against the FINAL files. End with `03_plan.md` `## Handoff` `Status: ready`, `Next: ./04_impl.md`. Then show the user the At-a-glance impact summary, the Timeline, the Decision log (homes included), the ADR drafts list, and a short summary, tell them to read the task/prototype files at their exact paths, and tell them: **start a new session and run the implement skill** (`/skill:implement` / `/implement`) with the plan directory. Do not paste the whole plan into the chat, and do not start implementing here.
 
 ## Task right-sizing
 
@@ -198,6 +202,7 @@ Options:
 - B: <option> — <consequence>
 Recommendation: <letter> — <rationale>
 Affects: <spec sections; task ids; checkpoint ids>
+Durable home: TBD (filled at the gate: `ADR: <slug>` | `code comment` | `spec only`)
 Status: open
 Answer:
 Rationale:
@@ -238,7 +243,7 @@ Plan status: draft (awaiting decisions gate) | ready
 - Architecture / conventions: <facts from research/scout, with file:line or URL>
 - Build / test / lint commands: <exact commands; state if none exist>
 - Environment facts: <repo/tooling facts that affect every task>
-- Global decisions: <decision IDs and one-line statements that bind all tasks>
+- Global decisions: <decision IDs and one-line statements that bind all tasks, each with its durable-home ref — e.g. `D<n> … (ADR: <slug>)`, `D<n> … (code comment)`, `D<n> … (spec only)`>
 - Definitions: <task / brief / budget and any domain terms>
 
 ## Timeline
@@ -254,7 +259,7 @@ Plan status: draft (awaiting decisions gate) | ready
 - [scout] fact - source (file:line / URL)
 
 ## Decision log (planning)
-| # | decision | rationale | decider (agent|user) | status (JUSTIFIED | NEEDS_USER resolved) |
+| # | decision | durable home | rationale | decider (agent|user) | status (JUSTIFIED | NEEDS_USER resolved) |
 
 ## Coverage check
 | requirement / user goal | task(s) | how verified |
@@ -299,7 +304,7 @@ Plan: [03_plan.md](./03_plan.md)
 1. <ordered step with exact paths, names, formats, defaults, ordering, error behavior>
 2. <...>
 
-**Pinned decisions:** <decision ID + one-line statement, for decisions binding this task only>
+**Pinned decisions:** <decision ID + one-line statement + durable-home ref (e.g. `(ADR: <slug>)`, `(code comment)`, `(spec only)`), for decisions binding this task only>
 **Edge cases / failure modes:** <named cases and required behavior>
 **Tests / acceptance criteria:** <each test/command with exact assertions, expected values, expected output>
 **Success check:** <the single command or observable gate>
@@ -343,12 +348,32 @@ Plan: [03_plan.md](./03_plan.md)
 **References:** <optional: exact sources, file:line or URL>
 ```
 
+`05_adr_<slug>.md` (one per ADR-homed `D<n>`, written in Part B step 5b; numbering/location at promotion is the orchestrator's job):
+
+```markdown
+---
+type: adr-draft
+title: <short title>
+source: D<n>
+supersedes: NNNN (optional — only when this decision replaces an existing ADR)
+---
+# ADR: <short title>
+
+<1-3 sentences: the context, the decision, and why — enough that a future reader is not surprised.>
+
+## Considered options (optional)
+- <option> — <why rejected>
+
+## Consequences (optional)
+- <what follows from deciding this>
+```
+
 ## Task brief rules
 
 - The task file plus the `## Context (applies to every task)` section of `03_plan.md` must be self-contained. Never write "see Findings log" or "see Decision log" inside a task file; those logs are the audit trail, not a dependency.
 - Put the facts the implementer needs directly in `Current state (verified)` with exact `file:line` or URL citations. Mark anything scout could not confirm `UNVERIFIED`.
 - `Files` names exact create/modify/read-first paths and line ranges where useful. `Interfaces` pins exact `Consumes`/`Produces` names, signatures, and types so later tasks do not invent symbols.
-- `Pinned decisions` lists only decisions that bind this task, by decision ID and a one-line statement. Global decisions stay in the overview's global context.
+- `Pinned decisions` lists only decisions that bind this task, by decision ID, a one-line statement, and its durable-home ref (`(ADR: <slug>)` / `(code comment)` / `(spec only)`). Global decisions stay in the overview's global context, likewise with their home refs — the implementer must be able to honor each home (a comment at the site, an ADR followed) from the brief alone, without reading the logs.
 - `Tests / acceptance criteria` names each test and its exact assertions/expected values. With no test framework, name the exact command/observable and expected output; do not invent one.
 - If docs must change in the same task (for example, a format change), include them in `Files` and the acceptance criteria.
 - The implementer should not need to read the Findings/Decision logs to do the work.
@@ -364,6 +389,7 @@ Do not declare the plan settled until every line passes:
 - Coverage: every requirement/goal from `00_spec.md` (and every research gap that matters) maps to at least one task or checkpoint.
 - Size: every task passes the budget, or has a written `D<n>` queue entry explaining why it cannot be split.
 - Gate: `02_decisions.md` has no open/ambiguous entry; spec amendments from answers are applied and the spec is frozen; every `D<n>` appears in the final Decision log; no draft file remains provisional on a decision.
+- Durable homes: every resolved `D<n>` carries a `Durable home:` (`ADR: <slug>` | `code comment` | `spec only` — no `TBD` survives the gate); `05_adr_<slug>.md` drafts are 1:1 with the ADR-homed decisions and each passes the bar (hard to reverse AND surprising without context AND a real trade-off; all three); every ADR draft's `source: D<n>` is an answered decision in the resolved queue; each task's pinned decisions and the overview's global decisions show their home refs.
 - At a glance: `03_plan.md` opens with `## At a glance` right after the `Plan status:` line; all four required blocks are present, specific, and placeholder-free; the user-facing block is plain language with an observable entry point or an explicit `None - <why>`; the architectural block covers breaking changes, dependency changes, and data/schema/format changes when they exist; optional Risks/Prerequisites blocks appear only when material.
 - At-a-glance consistency: the estimated LOC range and task count agree with the Timeline's task/prototype rows; the user interactions agree with the Timeline's checkpoint rows (or say `None - fully unattended` when there are none); the longest unattended stretch is a real run of task rows between checkpoint rows in the Timeline.
 - Self-containment: every task has current state, already-done notes, exact files, interfaces, implementation steps, pinned decisions, edge cases, tests, success check, review focus, and out-of-scope.
@@ -381,6 +407,6 @@ Do not declare the plan settled until every line passes:
 
 ## Settling
 
-The plan is SETTLED when: no open scout requests; `02_decisions.md` is resolved with no open entries; `00_spec.md` is frozen with gate amendments applied; every task has exactly one success check; every task passes the size and self-containment checks; every accepted prototype is self-contained and has a user barrier; the Timeline resolves and has no ordering cycles; the Coverage check is complete; the Timeline and the task/prototype files match; and `03_plan.md`'s `## Handoff` says `Status: ready`. Then show the user the At-a-glance impact summary, the Timeline, the Decision log, and a short summary, tell them to read the task/prototype files at their exact paths, and tell them: **start a new session and run the implement skill** (`/skill:implement` / `/implement`) with the plan directory. Do not paste the whole plan into the chat, and do not start implementing here.
+The plan is SETTLED when: no open scout requests; `02_decisions.md` is resolved with no open entries and every resolved `D<n>` carries a durable home (ADR drafts 1:1 with ADR-homed decisions, each clearing the three-part bar); `00_spec.md` is frozen with gate amendments applied; every task has exactly one success check; every task passes the size and self-containment checks; every accepted prototype is self-contained and has a user barrier; the Timeline resolves and has no ordering cycles; the Coverage check is complete; the Timeline and the task/prototype files match; and `03_plan.md`'s `## Handoff` says `Status: ready`. Then show the user the At-a-glance impact summary, the Timeline, the Decision log, and a short summary, tell them to read the task/prototype files at their exact paths, and tell them: **start a new session and run the implement skill** (`/skill:implement` / `/implement`) with the plan directory. Do not paste the whole plan into the chat, and do not start implementing here.
 
 Rules: the plan is a decision record, not prose; one deliverable per task; every task self-contained and verifiable without reading your reasoning; plans may be amended later by the orchestrator with logged evidence, so do not pretend they are immutable. Part A never asks the user anything and Part B never finalizes with an open queue — the envelope is empty, so anything material is a `D<n>` for the gate. Trivial single-edit tasks skip the ceremony - just say so and offer direct execution in a later session (the implement skill's Step 0 trivial direct path or a default agent session); you cannot execute it yourself in this planning session.
