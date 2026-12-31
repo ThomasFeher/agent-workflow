@@ -42,7 +42,7 @@ Protocol:
 ```markdown
 ---
 type: spec
-title: <short title>
+title: <short title naming the wanted state, not the problem>
 status: provisional
 ---
 # Spec
@@ -88,6 +88,8 @@ Omit `## Clarifications` when there were no clarifications. Keep sections the us
 - One task = one plan directory; one spec document. Never create research, decision, plan, or implementation files (`01_*`, `02_*`, `03_*`, `04_impl.md`) - they belong to later phases (research and the decision queue are produced inside `/plan`).
 - `.agents/plans/.gitignore` is create-only: ensure it exists (exactly `*` then `!.gitignore`, never overwrite an existing one) when you create a plan directory. It makes every plan directory self-ignored local scratch; the durable frozen-spec copy and ADRs are promoted separately at `/implement` pre-flight.
 - Frontmatter is minimal OKF: a `type` key, a `title`, and `status: provisional`; body links are relative Markdown links (`./01_research.md`).
+- The `title` names the WANTED state, not the problem: a goal-shaped phrase (the plan overview's `title: <goal in a few words>` is the same shape), e.g. "GUI: tables block is height-capped and scrollable" — never the bug symptom "GUI: log fills window without navigation". For a bug/problem request, the symptom stays verbatim in `## Request (verbatim)` and is reframed as the desired behavior in `## Goal`; the title takes that reframing.
+- The `## Request (verbatim)` section stays in the local spec (the verbatim anchor research, decisions, and the plan quote) but is dropped from the durable spec copy at `/implement` promotion — the durable record states the wanted state, not the raw request/issue dump.
 - The initial scan is preparation for the interview, not a research phase: bounded, cited, and summarized inside `00_spec.md`. The `/plan` targeted research expands it; it does not redo it.
 - A fact you cannot cite is an `UNVERIFIED` scan line or an open assumption, never a finding.
 - Do not propose tasks, sizes, designs, or fixes. The planner owns those; the user owns behavior decisions.
