@@ -1,6 +1,7 @@
 #!/bin/sh
 # Install the shared agent-team tree into Pi and OpenCode.
-# Run from the repo root (the dir containing agents/, skills/, pi-prompts/, opencode-commands/):
+# Run from the repo root (the dir containing agents/, skills/, pi-prompts/,
+# opencode-commands/):
 #   ./install.sh              global install (Pi model pins from ~/.agents/agent-models.json)
 #   ./install.sh --project DIR  render Pi model shadows into DIR/.pi/agents/ from
 #                               DIR/.pi/agent-models.json, then exit
@@ -13,14 +14,16 @@
 #                               against the unfiltered lists. Default project
 #                               context for pins is the current directory.
 # Everything is plain text + symlinks, except Pi agents pinned in a pin file,
-# which are rendered copies with `model:` injected (see README "Per-agent
-# models"). OpenCode pins need no rendering (native opencode.jsonc merge).
+# which are rendered copies with `model:` injected
+# (see README "Per-agent models").
+# OpenCode pins need no rendering (native opencode.jsonc merge).
 # Idempotent.
 ROOT=$(cd "$(dirname "$0")" && pwd)
 
 # --- per-agent model pins (Pi rendering) ---
-# Canonical agents/*.md stay model-less (inherit). Only the `pi` key is read
-# here; schema in agent-models.example.json: { "scout": { "pi": "provider/id" } }
+# Canonical agents/*.md stay model-less (inherit).
+# Only the `pi` key is read here; schema in agent-models.example.json:
+# { "scout": { "pi": "provider/id" } }
 PI_SUBAGENTS="scout developer reviewer"
 
 pi_model() { # $1 = pin file, $2 = agent name -> pinned model or empty
@@ -229,20 +232,24 @@ if [ -n "$PROJECT_DIR" ]; then
 fi
 
 # --- agents ---
-# OpenCode: real directory with symlinked files (it does not follow symlinked directories)
+# OpenCode: real directory with symlinked files (it does not follow symlinked
+# directories)
 mkdir -p ~/.config/opencode/agents
 for f in "$ROOT/agents"/*.md; do ln -sf "$f" ~/.config/opencode/agents/; done
-# Pi: real directory with selected subagent symlinks (do not expose OpenCode primaries).
-# specifier.md/planner.md/orchestrator.md are OpenCode primary agents; Pi uses
-# prompts+skills and only needs scout/developer/reviewer as subagents.
+# Pi: real directory with selected subagent symlinks (do not expose OpenCode
+# primaries). specifier.md/planner.md/orchestrator.md are OpenCode primary
+# agents; Pi uses prompts+skills and only needs scout/developer/reviewer as
+# subagents.
 PI_AGENTS_DIR=~/.pi/agent/agents
 if [ -L "$PI_AGENTS_DIR" ]; then
   rm -f "$PI_AGENTS_DIR"
 fi
 mkdir -p "$PI_AGENTS_DIR"
-# Pinned Pi agents are rendered real files (`model:` injected into a copy of
-# the canonical file); unpinned agents stay symlinks. Re-run ./install.sh
-# after editing pins. Installed copies are generated - do not hand-edit them.
+# Pinned Pi agents are rendered real files
+# (`model:` injected into a copy of the canonical file);
+# unpinned agents stay symlinks.
+# Re-run ./install.sh after editing pins.
+# Installed copies are generated - do not hand-edit them.
 PI_PINS="$HOME/.agents/agent-models.json"
 warn_unparsed_pins "$PI_PINS"
 for name in $PI_SUBAGENTS; do
@@ -254,13 +261,16 @@ for name in $PI_SUBAGENTS; do
   fi
 done
 rm -f "$PI_AGENTS_DIR/specifier.md" "$PI_AGENTS_DIR/researcher.md" "$PI_AGENTS_DIR/planner.md" "$PI_AGENTS_DIR/orchestrator.md"
-# Stale symlinks from the pre-spec workflow (renamed files are not cleaned by the glob loops below).
+# Stale symlinks from the pre-spec workflow
+# (renamed files are not cleaned by the glob loops below).
 rm -f ~/.config/opencode/agents/researcher.md ~/.config/opencode/commands/research.md ~/.pi/agent/prompts/research.md ~/.agents/skills/research
 
 # --- skills ---
-# Both Pi and OpenCode scan ~/.agents/skills natively (they follow symlinked
-# directories), so link each skill directory individually. This works whether or
-# not ~/.agents already exists as a real directory (e.g. holding other skills).
+# Both Pi and OpenCode scan ~/.agents/skills natively
+# (they follow symlinked directories),
+# so link each skill directory individually.
+# This works whether or not ~/.agents already exists as a real directory
+# (e.g. holding other skills).
 if [ "$ROOT" != "$HOME/.agents" ]; then
   mkdir -p ~/.agents/skills
   for d in "$ROOT"/skills/*/; do

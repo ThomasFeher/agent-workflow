@@ -1,11 +1,14 @@
 // workflows/plan-scouts.js
-// Durable-subagents workflow: run scout questions with configurable concurrency.
+// Durable-subagents workflow: run scout questions with configurable
+// concurrency.
 // Scouts are read-only, so every call sets writer:false to opt out of the
 // per-worktree writer lock (otherwise DSA infers a writer from the scout's
 // unrestricted Pi toolset and serializes the scouts).
 // Default: standard behavior (no artificial concurrency limit).
-// Caller may pass args.maxParallel (positive integer) to limit concurrency for this workflow.
-// For host-wide durable-subagents concurrency, prefer DSA config `maxRunning` (or `maxWipPerOrigin`).
+// Caller may pass args.maxParallel (positive integer) to limit concurrency for
+// this workflow.
+// For host-wide durable-subagents concurrency,
+// prefer DSA config `maxRunning` (or `maxWipPerOrigin`).
 
 const questions = Array.isArray(args.questions) ? args.questions : [];
 const maxParallelRaw = args.maxParallel;

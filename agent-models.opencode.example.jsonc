@@ -1,12 +1,15 @@
-// Example per-agent model pins for OpenCode — all agents installed by this workflow.
+// Example per-agent model pins for OpenCode —
+// all agents installed by this workflow.
 //
 // Copy the "agents" block below into your OpenCode config:
 //   global:  ~/.config/opencode/opencode.jsonc
 //   project: <project>/.opencode/opencode.jsonc   (wins over global)
-// Then replace ONLY the model text ("provider/model", optional "#variant" suffix,
-// e.g. "anthropic/claude-sonnet-5-5#medium"). Delete any agent you don't want to
-// pin — unpinned agents inherit the session model. Find IDs with: opencode models
-// Find your current effective pins with: (cd <project> && opencode --standalone debug agents)
+// Then replace ONLY the model text ("provider/model",
+// optional "#variant" suffix, e.g. "anthropic/claude-sonnet-5-5#medium").
+// Delete any agent you don't want to pin —
+// unpinned agents inherit the session model.
+// Find IDs with: opencode models Find your current effective pins with:
+// (cd <project> && opencode --standalone debug agents)
 {
   "agents": {
     "specifier": { "model": "provider/model" },
