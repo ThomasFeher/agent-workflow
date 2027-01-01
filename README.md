@@ -452,6 +452,13 @@ the skills prefer durable dispatch/resume:
 - **Spec/Plan**: `workflows/plan-scouts.js` can run scouts via durable
   `runs.run`; use it for the spec's initial scan and for plan
   targeted-research/gap-filling scouts.
+  `install.sh` symlinks it to the canonical absolute path
+  `~/.agents/workflows/plan-scouts.js` that the Pi prompts/skills pass
+  as `workflow:` (durable-subagents resolves that argument against the
+  project cwd, with no `~` expansion or search path);
+  if the file is missing or fails to load, the skills fall back once
+  to normal durable-subagents scout dispatch for the rest of the run
+  instead of searching for it or retrying.
 - **Implement**: orchestrator dispatches developer and reviewer as separate
   durable runs, keeps reviewer fresh-context,
   and on REQUEST_CHANGES sends `kind:"follow-up"` to the same developer
@@ -520,14 +527,20 @@ legacy (including `detailed-v2` and `detailed-v3`) plans must be re-planned via
   so an existing `~/.agents` holding other skills is fine).
   Both harnesses follow symlinked skill directories.
 - Workflows: optional durable-subagents workflow scripts live in
-  `<repo>/workflows/`.
+  `<repo>/workflows/` and are symlinked by `./install.sh` into
+  `~/.agents/workflows/` — the canonical absolute location
+  (`~/.agents/workflows/plan-scouts.js`) the Pi prompts/skills pass
+  to durable-subagents' `workflow:` argument.
   `workflows/plan-scouts.js` runs spec-scan
   and plan-research scouts via `runs.run`;
   it can optionally accept `args.maxParallel`,
   but prefer durable-subagents config (`maxRunning` / `maxWipPerOrigin`) for
   host-wide concurrency control.
   This is a durable-subagents-only optimization;
-  Pi without durable-subagents and OpenCode use their normal dispatch.
+  Pi without durable-subagents and OpenCode use their normal dispatch,
+  and Pi with durable-subagents falls back to that same normal dispatch
+  (once, without searching or retrying) if the installed workflow file
+  is missing or fails to load.
 - All three skills set `disable-model-invocation: true`,
   so they are NOT advertised in the system prompt
   and the model will never auto-load them: the entry points are the `/spec`,

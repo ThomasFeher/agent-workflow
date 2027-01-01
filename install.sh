@@ -279,6 +279,17 @@ if [ "$ROOT" != "$HOME/.agents" ]; then
   done
 fi
 
+# --- workflows (durable-subagents scripts) ---
+# Canonical absolute location (~/.agents/workflows/plan-scouts.js) that the
+# Pi spec/plan prompts and skills pass to durable-subagents' `workflow:`.
+# DSA resolves `workflow:` against the project cwd (no `~` expansion, no
+# search path), so skills must use this absolute path, never a repo-relative
+# guess. Skipped when the repo itself is ~/.agents (already canonical there).
+if [ "$ROOT" != "$HOME/.agents" ]; then
+  mkdir -p ~/.agents/workflows
+  for f in "$ROOT"/workflows/*.js; do ln -sf "$f" ~/.agents/workflows/; done
+fi
+
 # --- Pi: stock subagent extension (from pi's installed examples) ---
 PIEX="$(npm root 2>/dev/null)/pi/packages/coding-agent/examples/extensions/subagent"
 if [ -f "$PIEX/index.ts" ]; then

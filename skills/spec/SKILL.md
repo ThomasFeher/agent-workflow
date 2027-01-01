@@ -99,7 +99,17 @@ Protocol:
    Record nothing about the location in `00_spec.md` —
    the instruction file (or an existing glossary file) is the source.
    Dispatch mechanism: Pi with durable-subagents prefers the
-   `plan-scouts.js` workflow; Pi without it uses normal stock scout dispatch
+   `plan-scouts.js` workflow at `$HOME/.agents/workflows/plan-scouts.js`
+   (`$HOME` expanded to an absolute path — durable-subagents resolves
+   `workflow:` against the project cwd and does not expand `~`;
+   `install.sh` symlinks this repo's `workflows/plan-scouts.js` there).
+   The tool being available does not guarantee the file is present:
+   try the workflow at most once per run; on a missing-file/load error,
+   fall back immediately to normal durable-subagents scout dispatch
+   (`writer: false` for scouts) for the rest of the run —
+   never search the filesystem for it, guess alternate paths,
+   or retry the workflow in later rounds.
+   Pi without durable-subagents uses normal stock scout dispatch
    with `agentScope: "both"` (so a project's `.pi/agents/` model shadows apply).
    In OpenCode, dispatch is the harness `subagent` tool call with `agent=scout`,
    a short description, and the complete bounded-scan prompt -

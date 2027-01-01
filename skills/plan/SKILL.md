@@ -113,16 +113,23 @@ Never fill a gap from memory; mark anything scout could not confirm
 
 Use the best available gathering mechanism:
 - **Pi + durable-subagents installed** (`subagents` tool available):
-  prefer `subagents({ workflow: "<path>/workflows/plan-scouts.js", args: { context, questions: [{ id, task }] , maxParallel } })`.
-  Resolve `<path>` to this repo's `workflows/plan-scouts.js`
-  (or an absolute path) as available in the environment.
+  prefer `subagents({ workflow: "$HOME/.agents/workflows/plan-scouts.js", args: { context, questions: [{ id, task }] , maxParallel } })`
+  with `$HOME` expanded to an absolute path
+  (durable-subagents resolves `workflow:` against the project cwd
+  and does not expand `~`; `install.sh` symlinks this repo's
+  `workflows/plan-scouts.js` to that canonical location).
+  The tool being available does not guarantee the file is present:
+  try the workflow at most once per run;
+  on a missing-file/load error, fall back immediately to normal
+  durable-subagents scout dispatch (`subagents` `agent`/`tasks` form,
+  `writer: false` for scouts) for the rest of the run —
+  never search the filesystem for it, guess alternate paths,
+  or retry the workflow in later rounds.
   Pass `context` only when it helps; put the actual question in `task`.
   Omit `maxParallel` for standard behavior.
   For machine-local host-wide concurrency limits,
   configure durable-subagents `maxRunning`
   (or `maxWipPerOrigin`) in its config instead of skill-specific env plumbing.
-  If the workflow file is unavailable,
-  use normal durable-subagents scout dispatch.
 - **Pi without durable-subagents** (`subagent` tool available, no `subagents`):
   dispatch scout subagents using the normal stock subagent behavior with
   `agentScope: "both"` (so a project's `.pi/agents/` model shadows apply).

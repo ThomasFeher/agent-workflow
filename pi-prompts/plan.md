@@ -6,7 +6,12 @@ If its instructions are not already in this message,
 list the skill roots (~/.agents/skills/, ~/.pi/agent/skills/,
 .agents/skills/) and read <root>/plan/SKILL.md from the first one that has it.
 When durable-subagents is available,
-prefer the plan-scouts workflow for targeted-research scouting;
+prefer the plan-scouts workflow
+at `$HOME/.agents/workflows/plan-scouts.js` (absolute path, `$HOME` expanded)
+for targeted-research scouting;
+if that file is missing or fails to load, fall back once to normal
+durable-subagents scout dispatch for the rest of the run —
+never search for it, guess other paths, or retry it;
 use dsa config (`maxRunning` / `maxWipPerOrigin`) for host-wide concurrency
 limits.
 Part A is unattended — never ask the user until the persisted gate;
