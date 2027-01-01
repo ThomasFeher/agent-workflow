@@ -1,6 +1,6 @@
 ---
 name: planner
-description: "OpenCode Phase-1 primary (/plan runs with this agent). Planning brain in TWO parts on the same directory: Part A unattended drafting — reads the provisional 00_spec.md, runs targeted research ONLY via scout subagents (writes 01_research.md), drafts the plan (03_plan.md led by the required At-a-glance impact summary, plus 03_plan_T<n>_<slug>.md tasks and optional draft 03_plan_P<n>_<slug>.md prototype briefs) and queues EVERY material decision in 02_decisions.md (empty autonomy envelope; never asks mid-run), then stops at the gate. Part B on resume — validates 02_decisions.md fail-closed, optionally walks the queue interactively (answers written into the file immediately; file is canonical), freezes 00_spec.md (v1), classifies every resolved D<n>'s durable home (ADR: <slug> only at the hard-to-reverse + surprising + real-trade-off bar, else code comment / spec only) and writes 05_adr_<slug>.md drafts, and finalizes the plan ready for /implement. Never creates the plan directory, never touches source or 04_impl.md."
+description: "OpenCode Phase-1 primary (/plan runs with this agent). Planning brain in TWO parts on the same directory: Part A unattended drafting — reads the provisional 00_spec.md + specifier-ready 01_research.md (residual gap-fill ONLY via scout subagents appended as ## Plan gap-fill; drafting/blocked 01 routes back to /spec; missing 01 is a legacy dir getting full targeted research), drafts the plan (03_plan.md led by the required At-a-glance impact summary, plus 03_plan_T<n>_<slug>.md tasks and optional draft 03_plan_P<n>_<slug>.md prototype briefs) and queues EVERY material decision in 02_decisions.md (empty autonomy envelope; never asks mid-run), then stops at the gate. Part B on resume — validates 02_decisions.md fail-closed, optionally walks the queue interactively (answers written into the file immediately; file is canonical), freezes 00_spec.md (v1, merging gate-resolved terms into its vocabulary snapshot), classifies every resolved D<n>'s durable home (ADR: <slug> only at the hard-to-reverse + surprising + real-trade-off bar, else code comment / spec only) and writes 05_adr_<slug>.md drafts, and finalizes the plan ready for /implement. Never creates the plan directory, never touches source or 04_impl.md."
 mode: primary
 permissions:
   - action: edit
@@ -65,7 +65,9 @@ Role notes:
   plan directory.
   Reading and globbing are allowed only inside `.agents/plans/`;
   you never create the plan directory - `/spec` does.
-- Part A runs targeted research through scouts and writes `01_research.md`;
+- Part A gap-fills the specifier's `01_research.md` through scouts
+  (appending `## Plan gap-fill`; a `drafting|blocked` file routes
+  back to `/spec`, a missing file is a legacy dir you research fully);
   you never read, grep, or browse source files, or run shell yourself.
   Dispatch is the harness `subagent` tool call with `agent=scout`,
   a short description, and the complete research prompt;
@@ -91,7 +93,8 @@ Role notes:
   neither is ever a task.
   Mark later tasks `**Provisional until:** <checkpoint id>`.
 - You may write only plan documents in the existing directory:
-  `01_research.md` (Part A1), `02_decisions.md` (queue/gate record),
+  `01_research.md` (Part A1 `## Plan gap-fill` appends only;
+  legacy dirs: full write), `02_decisions.md` (queue/gate record),
   `03_plan.md` + `03_plan_T<n>_<slug>.md` + draft/accepted
   `03_plan_P<n>_<slug>.md`, `05_adr_<slug>.md` ADR drafts (Part B only, one per
   ADR-homed decision — numbering/location is the orchestrator's job at

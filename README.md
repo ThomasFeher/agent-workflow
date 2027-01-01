@@ -10,14 +10,14 @@ Portable: copy/symlink the whole tree to `~/.agents` and run `./install.sh`.
 ├── agent-models.example.json      # Pi per-agent model pins example - copy to ~/.agents/agent-models.json (see Per-agent models)
 ├── agent-models.opencode.example.jsonc # OpenCode per-agent model pins example, all six agents - copy the agents block into opencode.jsonc
 ├── agents/                        # canonical agent definitions
-│   ├── specifier.md               # OpenCode Phase-0 PRIMARY (/spec): bounded initial scan via scouts, then ONE batched interview, writes 00_spec.md (provisional v0)
-│   ├── planner.md                 # OpenCode Phase-1 PRIMARY (/plan, two parts): Part A unattended targeted research + draft plan + 02_decisions.md queue, stops at gate; Part B validates answers, freezes spec, finalizes 03_plan.md + task/prototype files
+│   ├── specifier.md               # OpenCode Phase-0 PRIMARY (/spec): bounded initial scan via scouts, targeted research (owns 01_research.md) interleaved with frontier-round grill interviews, writes glossary inline, writes 00_spec.md (provisional v0)
+│   ├── planner.md                 # OpenCode Phase-1 PRIMARY (/plan, two parts): Part A unattended residual research gap-fill + draft plan + 02_decisions.md queue, stops at gate; Part B validates answers, freezes spec, finalizes 03_plan.md + task/prototype files
 │   ├── orchestrator.md            # OpenCode Phase-2 PRIMARY (/implement): dev/reviewer/scout for planned work, writes 04_impl.md + logged plan amendments, pauses in USER_REVIEW at checkpoints; Step-0 trivial no-plan edits done directly (self-verified, committed)
 │   ├── scout.md                   # subagent (both harnesses): the ONLY gatherer - files, git, web; facts only, cited
 │   ├── developer.md               # subagent (both): single writer for planned work, self-verifies, handoff contract
 │   └── reviewer.md                # subagent (both): clean-context gate, findings table, never edits
-├── skills/spec/SKILL.md           # Phase-0 protocol (bounded scan → batched interview → provisional spec)
-├── skills/plan/SKILL.md           # Phase-1 protocol (unattended targeted research + draft plan, canonical 02_decisions.md gate queue, fail-closed validation, spec freeze, finalization)
+├── skills/spec/SKILL.md           # Phase-0 protocol (bounded scan → targeted research + frontier-round grill → provisional spec; glossary resolution)
+├── skills/plan/SKILL.md           # Phase-1 protocol (unattended residual gap-fill + draft plan, canonical 02_decisions.md gate queue, fail-closed validation, spec freeze, finalization)
 ├── skills/implement/SKILL.md      # Phase-2 protocol (executor + USER_REVIEW checkpoints)
 ├── workflows/plan-scouts.js       # optional durable-subagents scout workflow; configurable concurrency
 ├── pi-prompts/                    # /spec /plan /implement - thin wrappers loading the skills
@@ -39,33 +39,49 @@ or new session — the directory is the resume point).
 
 1. SPEC session: `/spec <task>` (or `/skill:spec`).
    FIRST a bounded initial scan through scout subagents (touchpoints,
-   existing capability, hard constraints, vocabulary, blockers —
-   only what makes the interview informed), THEN one batched interview.
+   existing capability, hard constraints, vocabulary, blockers,
+   existing glossary —
+   only what makes the interview informed), THEN targeted research
+   interleaved with frontier-round grill interviews:
+   each round asks the whole currently-decidable frontier
+   (options + recommendation), facts are gathered by scouts between
+   rounds into `01_research.md` (specifier-owned, `status: ready`
+   at settle), and terminology is sharpened against the project
+   glossary — its location resolved from root `AGENTS.md`/`CLAUDE.md`
+   (asked once if unconfigured; the location is never recorded
+   in the spec), confirmed terms written inline.
    Writes the plan directory `.agents/plans/<YYYY-MM-DD>_<short-slug>/` with
    `00_spec.md` (`status: provisional`, v0: request verbatim,
    goal/desired behavior/acceptance direction/non-goals from the user,
    constraints/tradeoff priorities, cited scan findings,
-   open codebase-dependent assumptions, handoff).
+   vocabulary snapshot, remaining open assumptions, handoff)
+   and `01_research.md`.
    In OpenCode this runs as the **specifier primary** (`agents/specifier.md`,
    enforced: no source read/glob/grep/web/shell;
-   read/glob allowed only under `.agents/plans/`;
-   edit only under `.agents/plans/`; may dispatch `scout` only;
+   read allowed under `.agents/plans/` plus root `AGENTS.md`/`CLAUDE.md`;
+   glob only under `.agents/plans/`;
+   edit allowed everywhere — the protocol, not the permission,
+   limits writes to the spec, research, glossary, and the one-line
+   glossary-location record; may dispatch `scout` only;
    loads the spec skill via the skill tool).
    In Pi this is a prompt/skill flow (no Pi primary agent);
    Pi loads only scout/developer/reviewer as subagents.
    Trivial one-line edits skip the ceremony:
    the specifier only *offers* direct execution
-   (it cannot edit source itself in either harness) —
+   (its protocol bars source edits in this session) —
    execution happens in a later session via the implement skill's Step 0 trivial
    direct path or a default agent session.
 2. PLANNING session, Part A (unattended):
    `/plan <dir|00_spec.md>` (or `/skill:plan`;
    no argument = the single directory whose Part A is missing/interrupted,
    or a gate-pending directory for Part B).
-   The planner derives targeted-research questions from the spec's open
-   assumptions and gathers them ONLY through scout subagents into
-   `01_research.md` (facts only, gaps/`UNVERIFIED`),
-   then drafts the plan unattended: `03_plan.md` (required
+   The planner gap-fills the specifier's `01_research.md`:
+   residual, decomposition-level questions are gathered ONLY through
+   scout subagents into a `## Plan gap-fill` section
+   (facts only, gaps/`UNVERIFIED`);
+   a `drafting|blocked` research file routes back to `/spec`,
+   and a missing one (legacy plan dir) gets the full targeted research.
+   Then drafts the plan unattended: `03_plan.md` (required
    `## At a glance` impact summary + global context + the `## Timeline` -
    task rows plus proposed prototype/review rows interleaved in execution
    order - + planning Findings log + draft Decision log + Coverage check +
@@ -98,7 +114,8 @@ or new session — the directory is the resume point).
    Answers that open factual gaps trigger unattended scout loops;
    a new material decision appends a `D<n>` and re-gates.
    When the queue is empty, the planner freezes `00_spec.md` (`status: frozen`,
-   gate amendments recorded), sets `02_decisions.md` `status: resolved`,
+   gate amendments recorded, gate-resolved terms merged into its
+   `## Vocabulary` snapshot), sets `02_decisions.md` `status: resolved`,
    keeps only gate-accepted checkpoints (rejected draft prototypes are deleted),
    finalizes the Decision log from the queue,
    classifies every resolved `D<n>`'s durable home
@@ -168,6 +185,10 @@ local state), and left on disk when finished,
 never committed and with no cleanup/archive step.
 What must survive merge is promoted instead,
 in ONE promotion commit the executor makes before Task 1:
+the frozen spec's `## Vocabulary` snapshot synced into the resolved
+glossary file (location from the project agent instructions, asked
+once if unconfigured and the snapshot is non-empty; same commit,
+conflicting definitions stop for the user),
 a durable copy of the frozen `00_spec.md`
 (with a `Promoted-from:` provenance line referencing the plan dir on the copy
 only; the frozen original stays local) plus final ADRs numbered
@@ -233,20 +254,25 @@ The number prefix is the freeze/consumption order: `00` spec, `01` research,
   the user's request VERBATIM, Goal / Desired behavior / Acceptance direction /
   Non-goals (only as the user stated them, else explicit "not stated"),
   Constraints & tradeoff priorities, the bounded initial scan (cited scout
-  facts), Open assumptions for targeted research,
+  facts), a `## Vocabulary` snapshot (definitions of terms resolved
+  in this spec; never the glossary's location — that lives only in
+  the project agent instructions), remaining Open assumptions,
   Clarifications (user answers verbatim), and `## Handoff`.
   The planner freezes it at the plan gate (`status: frozen`,
   `## Gate amendments` from `02_decisions.md`); **never edited afterwards**.
   At `/implement` pre-flight a durable copy is promoted into the repo's specs
   dir (provenance line on the copy only);
   the frozen original stays local in the self-ignored plan dir.
-- **`01_research.md`** - written by the PLANNER (Part A1):
+- **`01_research.md`** - written by the SPECIFIER (targeted research
+  interleaved with the grill rounds; legacy plan dirs: written by the
+  planner in Part A1 instead):
   `Spec:` link to `00_spec.md`; `## Questions asked` (incl. scan-seed carried
   over, not re-asked), `## Findings` (each `[scout] fact - source`),
   `## Gaps / UNVERIFIED` (each with what would verify it), and `## Handoff`.
   Facts only - no decisions, no plan.
-  Minimal OKF frontmatter (`type: research`).
-  Planning input; later phases do not rewrite it.
+  Minimal OKF frontmatter (`type: research`, `status: drafting|ready|blocked`).
+  The planner appends residual findings as `## Plan gap-fill` before the
+  gate; after the freeze it is never edited again.
 - **`02_decisions.md`** - the gate queue and canonical decision record,
   written by the PLANNER (Part A2 draft, Part B resolved):
   `status: awaiting-user` while open, `status: resolved` once validated.
@@ -448,7 +474,7 @@ the skills prefer durable dispatch/resume:
 - **Fallback**: if durable-subagents is not installed, or on OpenCode,
   workflows/skills use normal subagent dispatch behavior.
 
-Phases stay decoupled: spec produces the intent, targeted research the facts,
+Phases stay decoupled: spec produces the intent and the spec-level facts,
 the gate the decisions, planning the plan, implementation the state;
 the plan directory is the hand-over.
 
@@ -606,13 +632,17 @@ enforced by OpenCode; Pi = prompt-level via skills —
 and the orchestrator's Step 0 trivial exception is prompt-level in OpenCode too,
 by design):
 - **specifier** (OpenCode primary only): source read/glob/grep/web/shell denied;
-  read/glob allowed only under `.agents/plans/` (resume its own spec);
-  edit only under `.agents/plans/` (`00_spec.md` provisional + create-only
-  `.agents/plans/.gitignore`); only `scout` subagent + `spec` skill allowed.
+  read allowed under `.agents/plans/` (resume its own spec) plus root
+  `AGENTS.md`/`CLAUDE.md` (glossary location only), glob only under
+  `.agents/plans/`; edit allowed everywhere — the per-repo glossary path
+  cannot be allow-listed statically, so the write boundary (spec +
+  research + glossary + one-line location record) is prompt-level,
+  like the orchestrator's Step 0 exception;
+  only `scout` subagent + `spec` skill allowed.
 - **planner** (OpenCode primary only): source read/glob/grep/web/shell denied;
   read/glob allowed only under `.agents/plans/` (consume the spec handover
   and its own draft/gate files); edit only under
-  `.agents/plans/` (`01_research.md`, `02_decisions.md`,
+  `.agents/plans/` (`01_research.md` gap-fill appends, `02_decisions.md`,
   `03_plan.md` + `03_plan_T*.md` + optional `03_plan_P*.md` +
   `05_adr_<slug>.md` drafts, and the gate freeze of `00_spec.md` in Part B);
   only `scout` subagent + `plan` skill allowed.

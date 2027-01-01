@@ -1,5 +1,5 @@
 ---
-description: "Phase 1 - plan (two parts, one command): first run drafts unattended (targeted research → 01_research.md, draft 03_plan.md + 03_plan_T*.md, decision queue 02_decisions.md) and stops at the gate; re-run /plan on the directory to answer the queue (interactively or by editing the file), freeze 00_spec.md and finalize the plan"
+description: "Phase 1 - plan (two parts, one command): first run drafts unattended (residual research gap-fill → 01_research.md, draft 03_plan.md + 03_plan_T*.md, decision queue 02_decisions.md) and stops at the gate; re-run /plan on the directory to answer the queue (interactively or by editing the file), freeze 00_spec.md and finalize the plan"
 ---
 Load the `plan` skill and follow it exactly (the plan skill protocol).
 If its instructions are not already in this message,

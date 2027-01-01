@@ -1,6 +1,6 @@
 ---
 name: plan
-description: "Phase 1 - planning protocol, ONE command in two parts. Run in a fresh session after /spec. PART A (unattended drafting, never ask the user): consume 00_spec.md (provisional) + its initial scan, run TARGETED RESEARCH via scout subagents and write 01_research.md (facts only), then draft the plan unattended (03_plan.md with required At-a-glance summary + one 03_plan_T<n>_<slug>.md per task + optional 03_plan_P<n>_<slug>.md prototype briefs); every material decision goes into the canonical gate queue 02_decisions.md with options + recommendation instead of being asked or assumed (autonomy envelope starts EMPTY: hand everything to the user). PART A ends by persisting the draft + queue and STOPPING at the gate. PART B (resume by re-running /plan on the directory): validate 02_decisions.md fail-closed (open/ambiguous = do not finalize), optionally walk the queue interactively writing each answer into the file immediately (file is canonical; offline edits equally valid), freeze 00_spec.md to v1 applying gate amendments, classify every resolved D<n>'s durable home (ADR: <slug> | code comment | spec only) writing 05_adr_<slug>.md drafts for ADR-homed decisions, and finalize the plan (no open decisions). Not for trivial one-line edits."
+description: "Phase 1 - planning protocol, ONE command in two parts. Run in a fresh session after /spec. PART A (unattended drafting, never ask the user): consume 00_spec.md (provisional) + 01_research.md (specifier-ready; gap-fill only its residual, task-level facts via scout subagents — a missing 01_research.md is a legacy plan dir and gets the full targeted research), then draft the plan unattended (03_plan.md with required At-a-glance summary + one 03_plan_T<n>_<slug>.md per task + optional 03_plan_P<n>_<slug>.md prototype briefs); every material decision goes into the canonical gate queue 02_decisions.md with options + recommendation instead of being asked or assumed (autonomy envelope starts EMPTY: hand everything to the user). PART A ends by persisting the draft + queue and STOPPING at the gate. PART B (resume by re-running /plan on the directory): validate 02_decisions.md fail-closed (open/ambiguous = do not finalize), optionally walk the queue interactively writing each answer into the file immediately (file is canonical; offline edits equally valid), freeze 00_spec.md to v1 applying gate amendments (including merging gate-resolved terms into its vocabulary snapshot), classify every resolved D<n>'s durable home (ADR: <slug> | code comment | spec only) writing 05_adr_<slug>.md drafts for ADR-homed decisions, and finalize the plan (no open decisions). Not for trivial one-line edits."
 disable-model-invocation: true
 ---
 
@@ -18,15 +18,24 @@ Inputs (created by Phase 0):
 - `00_spec.md` - the provisional (v0) spec: request verbatim,
   goal/behavior/acceptance direction, non-goals,
   constraints/tradeoff priorities, the bounded initial scan,
-  open codebase-dependent assumptions.
+  vocabulary snapshot, remaining open assumptions.
   Status: provisional until you freeze it.
+- `01_research.md` - the specifier's targeted research
+  (`status: drafting|ready|blocked`):
+  spec-level questions settled with the user, findings cited,
+  gaps/UNVERIFIED carried over explicitly.
+  A `ready` file is your base; you only gap-fill it
+  (see Part A1). A missing file is a legacy plan dir
+  (pre-change spec): run the full targeted research yourself.
 - The scan inside `00_spec.md` is a seed for research, not a substitute:
   expand it, do not redo it verbatim.
 
 All documents live in `.agents/plans/<YYYY-MM-DD>_<short-slug>/`:
 - `00_spec.md` - spec (yours to freeze at the gate; before that, read-only
   input)
-- `01_research.md` - targeted research findings (Part A step 1)
+- `01_research.md` - targeted research findings
+  (written by the specifier; Part A1 residual gap-fill appends
+  a `## Plan gap-fill` section; never edited after the freeze)
 - `02_decisions.md` - the gate queue, then the canonical decision record (Part A
   step 2, resolved in Part B)
 - `03_plan.md` + `03_plan_T<n>_<slug>.md`
@@ -42,8 +51,11 @@ All documents live in `.agents/plans/<YYYY-MM-DD>_<short-slug>/`:
 The argument MAY be the directory, its `00_spec.md`, its `01_research.md`,
 its `02_decisions.md`, or its `03_plan.md`: resolve to the directory.
 No argument: list `.agents/plans/*/` and use the single directory that is either
-(a) spec-ready with Part A missing or interrupted (`01_research.md` absent,
-or `02_decisions.md` missing/`status: drafting`),
+(a) spec-ready with Part A missing or interrupted
+(`01_research.md` `status: ready` or absent-legacy,
+and `02_decisions.md` missing/`status: drafting`;
+a `01_research.md` still `drafting|blocked` is spec-unfinished,
+NOT a plan candidate — route it to `/spec`),
 or (b) gate-pending/finalize-pending
 (a `02_decisions.md` whose status is awaiting-user,
 or a frozen spec with no ready plan, Part B); if several or none,
@@ -54,6 +66,10 @@ NEVER create a new plan directory - the spec phase owns naming.
 - `00_spec.md` missing, or its Handoff not ready:
   STOP and ask the user to run `/spec` first.
   You do not invent the spec.
+- `01_research.md` exists with `status: drafting|blocked`
+  (specifier-owned, spec unfinished):
+  STOP and ask the user to resume `/spec` on this directory.
+  You do not finish the spec's research yourself.
 - `02_decisions.md` exists with `status: awaiting-user`, spec still provisional:
   **Part B** (gate/finalize).
 - Spec frozen but the plan Handoff is not yet ready
@@ -62,22 +78,31 @@ NEVER create a new plan directory - the spec phase owns naming.
   resume **Part B** — re-validate if the queue is not resolved,
   re-apply the freeze idempotently (replace the `## Gate amendments` section,
   never duplicate it), then step 5.
-- No `01_research.md` yet: **Part A** (unattended drafting, starting at A1).
-- `01_research.md` exists (Handoff ready) but `02_decisions.md` is missing
-  or still `status: drafting`: resume **Part A** at A2 unattended —
-  an interrupted Part A run is resumed, never treated as a gate;
-  if `01_research.md` exists but is incomplete (no ready Handoff),
-  finish/rewrite A1 first.
+- No `01_research.md` yet: **Part A** (unattended drafting, starting at A1) —
+  legacy plan dir only (a current-format spec always delivers the file).
+- `01_research.md` exists with `status: ready` but `02_decisions.md` is missing
+  or still `status: drafting`: resume **Part A** unattended —
+  A1 is then residual gap-fill only (append `## Plan gap-fill`),
+  then A2; an interrupted Part A run is resumed, never treated as a gate.
 - Spec frozen and plan Handoff ready: STOP, tell the user to run `/implement`;
   do not re-plan here.
 - Anything else inconsistent: STOP and say exactly what is missing/divergent.
 
-## Part A1 — targeted research (unattended)
+## Part A1 — research gap-fill (unattended)
 
 Gather facts ONLY through scout subagents - you must NOT read, grep, find,
 browse source files, or run shell yourself;
 scout is the only gatherer for source facts.
-Derive the questions from `00_spec.md`: every open assumption,
+Normal case: `01_research.md` arrives `status: ready` from the specifier —
+spec-level questions are settled there, and you gap-fill ONLY what
+decomposition needs that spec research could not know:
+exact per-task signatures/files/tests/commands, ordering constraints,
+carried `UNVERIFIED` items your draft depends on,
+and deep research on options your draft must choose between.
+Legacy case (`01_research.md` absent): run the full targeted research
+yourself and write the file (status ready when settled).
+Derive the questions from `00_spec.md` + the carried gaps:
+every remaining open assumption,
 and every spec statement whose truth depends on the codebase.
 Ask for facts, not opinions: exact paths and line ranges, public signatures,
 existing tests/commands, conventions, already-done items, pitfalls,
@@ -110,13 +135,17 @@ Use the best available gathering mechanism:
   `01_research.md` (or stop Part A as blocked) -
   never research source yourself or improvise a fallback session.
 
-Write `01_research.md` (template below):
+Record the gap-fill in `01_research.md`:
+append a `## Plan gap-fill` section (questions asked, scout findings
+verbatim with sources, remaining gaps) —
+never rewrite the specifier's sections.
+Legacy case: write the whole file (template below):
 the questions asked (including the scan seed, marked as such),
 scout findings verbatim with their sources,
-and every gap/`UNVERIFIED` item plus what would verify it.
+and every gap/`UNVERIFIED` item plus what would verify it,
+with frontmatter `status: ready` once settled.
 Findings are facts only - no recommendations, no plan, no code, no decisions.
-Set its `## Handoff` `Status: ready` internally when settled
-and continue to Part A2 in the same run -
+Continue to Part A2 in the same run -
 there is NO session break and NO user message here.
 
 ## Part A2 — draft plan + decision queue (unattended)
@@ -233,6 +262,10 @@ and the draft `03_plan*` files.
    add/complete `## Gate amendments` (one line per affecting `D<n>`:
    what changed, per the queue), resolving the open assumptions the research
    settled (keep genuinely-unverified ones marked).
+   Merge any terms resolved or redefined at the gate into the spec's
+   `## Vocabulary` snapshot (definitions only, never a glossary location —
+   the orchestrator syncs the snapshot into the resolved glossary
+   file at promotion).
    The frozen spec is never edited again by any later phase.
 5. **Finalize the plan.**
    a. **Classify durable homes.**
@@ -441,12 +474,14 @@ Rules:
 
 ## Templates
 
-`01_research.md` (written in Part A1):
+`01_research.md` (written by the specifier; legacy dirs: written in
+Part A1; current-format dirs: Part A1 appends `## Plan gap-fill`):
 
 ```markdown
 ---
 type: research
 title: <short title> — research
+status: drafting | ready | blocked
 ---
 Spec: [00_spec.md](./00_spec.md)
 

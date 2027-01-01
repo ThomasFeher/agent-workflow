@@ -1,6 +1,6 @@
 ---
 name: implement
-description: "Phase 2 - execution protocol. Run in a fresh session after planning: take the plan directory (or its 03_plan.md) as argument, gate it as detailed-v4 (frozen 00_spec.md, resolved 02_decisions.md, optional prototype/review checkpoints in the 03_plan.md Timeline), create 04_impl.md there, run developer/reviewer subagent cycles per self-contained task or prototype brief (max 5), pause in USER_REVIEW before commit at checkpoints and resume on the user's verdict, make the ONE pre-flight promotion commit (durable spec copy + ADRs; plan dirs stay self-ignored local scratch — see VCS pre-flight) before Task 1, then commit once per DONE task or approved prototype, code only (current branch only), plus `squash!` fixup commits for amendments to already-committed items, autosquashed at all-DONE before the final report, ask the user when blocked. Plan docs may be amended with evidence and every amendment is logged in 04_impl.md. Legacy plans (pre-spec directories, detailed-v2, detailed-v3, 00_task/02_plan layouts) are rejected. Trivial single-edit requests with no plan file: Step 0 direct path at the top of this skill (no subagents, self-verified, committed by the orchestrator)."
+description: "Phase 2 - execution protocol. Run in a fresh session after planning: take the plan directory (or its 03_plan.md) as argument, gate it as detailed-v4 (frozen 00_spec.md, resolved 02_decisions.md, optional prototype/review checkpoints in the 03_plan.md Timeline), create 04_impl.md there, run developer/reviewer subagent cycles per self-contained task or prototype brief (max 5), pause in USER_REVIEW before commit at checkpoints and resume on the user's verdict, make the ONE pre-flight promotion commit (durable spec copy + ADRs + glossary sync from the frozen vocabulary snapshot; plan dirs stay self-ignored local scratch — see VCS pre-flight) before Task 1, then commit once per DONE task or approved prototype, code only (current branch only), plus `squash!` fixup commits for amendments to already-committed items, autosquashed at all-DONE before the final report, ask the user when blocked. Plan docs may be amended with evidence and every amendment is logged in 04_impl.md. Legacy plans (pre-spec directories, detailed-v2, detailed-v3, 00_task/02_plan layouts) are rejected. Trivial single-edit requests with no plan file: Step 0 direct path at the top of this skill (no subagents, self-verified, committed by the orchestrator)."
 disable-model-invocation: true
 ---
 
@@ -158,7 +158,9 @@ or a document inside it):
    the user-approved append of the spec-storage record line to the project agent
    instructions (creating `AGENTS.md` if none exists, only on an explicit yes);
    the pre-flight promotion/migration durable copies —
-   the spec copy and ADR files outside the plan dir;
+   the spec copy, ADR files, and the glossary sync
+   (frozen-spec vocabulary snapshot merged into the resolved
+   glossary file) outside the plan dir;
    and `05_adr_<slug>.md` drafts written into the plan dir for legacy derivation
    at pre-flight or a mid-run architectural discovery).
    `00_spec.md`, `01_research.md`, and `02_decisions.md` are never edited.
@@ -403,11 +405,28 @@ BEFORE the first task — VCS pre-flight, once, in this order:
      since a mid-run decision has no `D<n>`.
      A draft frontmatter `supersedes: NNNN` deletes that old ADR in the same
      commit and adds a `Supersedes: <old>` line to the new ADR.
+     Glossary sync (same commit):
+     merge the frozen spec's `## Vocabulary` snapshot into the glossary
+     file resolved from the project agent instructions —
+     an explicit location line in `AGENTS.md` / `CLAUDE.md` wins
+     (cite file+line in the decision log);
+     else an existing glossary file in the repo is the convention;
+     else, if the snapshot is non-empty, ask the user once
+     (may batch with the spec-dir ask above; "no glossary" = skip).
+     The resolved path must NOT be gitignored (`git check-ignore`
+     must miss it); if the guard fails, re-ask, never force.
+     Terms already in the glossary with the same definition: skip.
+     Snapshot-only terms: append (create the file lazily if absent).
+     Glossary-only terms: untouched.
+     Same term, different definition: STOP and ask the user
+     which wins — never silently overwrite either side.
      Stage exactly those paths (the spec copy + the ADR files + any superseded
-     deletion + `.agents/plans/.gitignore` whenever it is newly created
+     deletion + the glossary file when the sync changed it
+     + `.agents/plans/.gitignore` whenever it is newly created
      or still untracked) and commit once,
      subject/body in the project's convention, the body listing the spec path,
-     the ADR files, and the plan slug; then record the commit's TITLE (subject,
+     the ADR files, the glossary file (when synced), and the plan slug;
+     then record the commit's TITLE (subject,
      not sha — a spec-copy-correction fixup may later rewrite this commit and
      `squash!` preserves the subject) in the header `promotion:` field
      (the ledger is local, so writing it after the commit is safe).
