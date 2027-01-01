@@ -716,6 +716,13 @@ supersedes: NNNN (optional — only when this decision replaces an existing ADR)
 - Put the facts the implementer needs directly in
   `Current state (verified)` with exact `file:line` or URL citations.
   Mark anything scout could not confirm `UNVERIFIED`.
+- Facts an implementation step depends on verbatim — third-party API types,
+  defaults, and signatures, and repo structures a step references — get the
+  same citation discipline: cite the library's own source for API details
+  (never a downstream usage example or an inference from a type name), and read
+  the cited definition itself, not a summary of it.
+- A fact that cannot be cited that way is marked `UNVERIFIED` in the step and
+  phrased as an instruction to confirm it before coding against it.
 - `Files` names exact create/modify/read-first paths
   and line ranges where useful.
   `Interfaces` pins exact `Consumes`/`Produces` names, signatures,
